@@ -14,7 +14,10 @@ import {
   starters,
   visitors,
 } from './catalog.ts'
-import type { Guest, Item, Order, Pair, Recipe, Round, Slot, Slots } from './catalog.ts'
+import type { Guest, Item, Order, Pair, Round, Slot, Slots } from './catalog.ts'
+import { resolveRound, filled, validDeck } from './season.ts'
+import { newSeason } from './draw.ts'
+import { pathTo } from './path.ts'
 import { originalOrders, originalResults, originalStock } from './legacy.ts'
 
 export const decorations = [
@@ -45,6 +48,7 @@ export interface Preferences {
 }
 export interface Game {
   version: 2
+  season?: number[]
   round: number
   // Older saves can have items whose recipe changed and new customers from past levels.
   keepsakes: Item[]
@@ -70,6 +74,10 @@ export interface Game {
   albumComplete: boolean
 }
 
+export function startSeason(reduced = false, previous?: number[]): Game {
+  return { ...startGame(reduced), season: newSeason(previous) }
+}
+// Original campaign for saves created before seasons.
 export function startGame(reduced = false): Game {
   return {
     version: 2,
@@ -113,7 +121,7 @@ const requests: Record<Guest, string> = {
 // identifier in the queue of additional visits for returning shopkeepers.
 const rounds = new Map(chapters.flatMap(c => c.rounds.map(r => [r.orders[0].item, r] as const)))
 export function activeRound(g: Game): Round | null {
-  if (!g.finished) return chapters[g.chapter].rounds[g.round]
+  if (!g.finished) return resolveRound(chapters[g.chapter].rounds[g.round], g.season)
   return g.bonusItems.length ? null : (rounds.get(g.returning[0]) ?? null)
 }
 export function stockThrough(chapter: number, round: number) {
@@ -134,7 +142,11 @@ export function orders(g: Game): Order[] {
 
 export function ready(g: Game, i: number) {
   const order = orders(g)[i]
-  return !!order && !g.served.includes(i) && (g.finished ? g.fresh : g.known).includes(order.item)
+  return (
+    !!order &&
+    !g.served.includes(i) &&
+    (g.finished ? g.fresh.includes(order.item) : filled(g.known, g.found, order))
+  )
 }
 const beforeLevel = (g: Game) => chapters.slice(0, g.chapter).flatMap(c => c.orders)
 const xpFor = (orders: Order[]) => orders.reduce((n, o) => n + o.xp, 0)
@@ -310,40 +322,9 @@ export function buy(g: Game, id: Style) {
   return true
 }
 
-// Build a dependency path using only the player's unlocked basics.
-// Prefer the authored clue path. Alternate routes can bypass unavailable materials.
-export function plan(g: Game, target: Item, fresh = false): Recipe[] | null {
-  function visit(id: Item, known: Set<Item>, ancestors: Set<Item>): Recipe[] | null {
-    if (known.has(id)) return []
-    if (ancestors.has(id)) return null
-    const path = new Set(ancestors).add(id)
-    const candidates = byResult.get(id) ?? []
-    for (const r of candidates) {
-      const have = new Set(known)
-      const route: Recipe[] = []
-      for (const part of r.pair) {
-        const steps = visit(part, have, path)
-        if (!steps) break
-        for (const step of steps) {
-          have.add(step.result)
-          route.push(step)
-        }
-      }
-      if (r.pair.every(it => have.has(it))) return [...route, r]
-    }
-    return null
-  }
-  const known = new Set(g.known)
-  if (fresh) {
-    // Serve a fresh copy using a recipe the player has already discovered, even
-    // if their first solution differed from the storybook path.
-    const logged = byResult
-      .get(target)
-      ?.find(r => g.found.includes(pairKey(r.pair)) && r.pair.every(id => known.has(id)))
-    if (logged) return [logged]
-    known.delete(target)
-  }
-  return visit(target, known, new Set())
+export function plan(g: Game, target: Item, fresh = false) {
+  const request = g.season && !g.finished ? orders(g).find(o => o.item === target && o.needs) : undefined
+  return pathTo(g, target, fresh, request && !filled(g.known, g.found, request) ? request.needs : undefined)
 }
 
 export function suggestion(g: Game) {
@@ -536,7 +517,12 @@ export function restore(raw: unknown): Game | null {
     new Set(g.keepsakes).size !== g.keepsakes.length
   )
     return null
-  const earlier = earlierRounds(g)
+  if (
+    g.season !== undefined &&
+    (!validDeck(g.season) || g.returning.length !== 0 || g.keepsakes.length !== 0)
+  )
+    return null
+  const earlier = earlierRounds(g).map(r => resolveRound(r, g.season))
   const extras = earlier.filter(isExtra).map(r => r.orders[0].item)
   if (!g.returning.every(id => extras.includes(id))) return null
   const unlocked = stockThrough(g.chapter, g.round)
@@ -624,9 +610,15 @@ export function restore(raw: unknown): Game | null {
   )
     return null
   for (const r of earlier) {
-    if (!g.returning.includes(r.orders[0].item) && r.orders.some(o => !g.known.includes(o.item))) return null
+    if (!g.returning.includes(r.orders[0].item) && r.orders.some(o => !filled(g.known, g.found, o)))
+      return null
   }
-  if (g.served.some(i => !(g.finished ? g.fresh : g.known).includes(orders(g)[i].item))) return null
+  if (
+    g.served.some(i =>
+      g.finished ? !g.fresh.includes(orders(g)[i].item) : !filled(g.known, g.found, orders(g)[i]),
+    )
+  )
+    return null
   if (new Set(g.owned).size !== g.owned.length || !g.owned.includes('meadow') || !g.owned.includes('garden'))
     return null
   if (!g.finished && g.owned.includes('festival')) return null

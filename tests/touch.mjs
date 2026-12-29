@@ -96,6 +96,8 @@ try {
   assert.equal((await state(p)).coins, 20)
   await drag(tile('stone'), tile('wheat'))
   await reveal('flour')
+  // Only a current order's intermediate goes straight back to the mat.
+  if (!(await state(p)).slots[0]) await drag('#result', '#slot-0')
   await slots('flour', null)
   await drag('#slot-0', '#inventory')
   await slots(null, null)

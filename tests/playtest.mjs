@@ -9,6 +9,7 @@ import {
   action as act,
   tile,
 } from './browser.mjs'
+import { resolveRound } from '../src/season.ts'
 import { campaignOrders, chapters } from '../src/catalog.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -93,7 +94,8 @@ async function useHints(i) {
   const c = customer(i)
   for (let n = 0; n < 10; n++) {
     if (await page.locator(c + '.ready').count()) return
-    const before = (await state()).known.length
+    const stateBefore = await state()
+    const before = stateBefore.known.length
     await click(c)
     await modal('order')
     await click(act('item-hint'))
@@ -103,9 +105,14 @@ async function useHints(i) {
     await idle()
     assert.ok((await state()).slots.every(Boolean))
     await click('#craft')
-    await discover()
+    await page.waitForFunction(
+      n => JSON.parse(localStorage.getItem('clover-and-co/shop/v2')).found.length > n,
+      stateBefore.found.length,
+    )
+    if ((await state()).known.length > before) await discover()
+    else await idle()
     const after = await state()
-    assert.equal(after.known.length, before + 1)
+    assert.equal(after.found.length, stateBefore.found.length + 1)
   }
   throw new Error('Hints did not lead to an order')
 }
@@ -132,18 +139,7 @@ try {
   await served(1)
   assert.equal((await state()).coins, 20)
   await snap('first-sale')
-  if (mobile) {
-    await click(tile('wheat'))
-    await click(tile('stone'))
-    await doCraft('flour')
-  } else {
-    await drag(tile('stone'), tile('wheat'))
-    await discover('flour')
-  }
-  await click(tile('water'))
-  await doCraft('dough')
-  await click(tile('fire'))
-  await doCraft('bread')
+  await useHints(0)
   await click(customer(0))
   await served(0)
   assert.equal((await state()).coins, 50)
@@ -157,6 +153,7 @@ try {
     await snap('chapter-' + (ch + 1))
     const initial = await state()
     assert.equal(initial.chapter, ch)
+    assert.equal(await page.locator('#shop.night').count(), Number(ch >= 5))
     assert.equal(initial.served.length, 0)
     if (ch === 1 || ch === 5) {
       await page.reload()
@@ -171,7 +168,7 @@ try {
         .evaluateAll(nodes => nodes.map(el => el.dataset.request))
       assert.deepEqual(
         names,
-        round.orders.map(o => o.item),
+        resolveRound(round, initial.season).orders.map(o => o.item),
       )
       deliveries.push(...names)
       for (const [k, i] of [2, 0, 1].entries()) {
@@ -181,7 +178,9 @@ try {
         if (k === 2 && j + 1 < chapters[ch].rounds.length) {
           await page
             .locator(
-              '.customer[data-index="0"][data-request="' + chapters[ch].rounds[j + 1].orders[0].item + '"]',
+              '.customer[data-index="0"][data-request="' +
+                resolveRound(chapters[ch].rounds[j + 1], initial.season).orders[0].item +
+                '"]',
             )
             .waitFor()
           assert.equal((await state()).served.length, 0)
@@ -216,7 +215,7 @@ try {
         g.coins,
         campaignOrders.reduce((sum, o) => sum + o.coins, 0),
       )
-      assert.equal(g.known.length, 115)
+      assert.ok(g.known.length >= 81 && g.known.length <= 128)
       assert.equal(
         cards.reduce((n, x) => n + x.orders.length, 3),
         54,

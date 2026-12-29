@@ -46,19 +46,10 @@ export function observe(p) {
       failures.push('Unexpected network request ' + req.url().slice(0, 80))
   })
 }
-export async function upload(p, contents, confirm = true) {
-  const wait = p.waitForEvent('filechooser')
-  await p.click(action('import'))
-  const chooser = await wait
-  await chooser.setFiles({
-    name: 'Clover-and-Co.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(typeof contents === 'string' ? contents : JSON.stringify(contents)),
-  })
-  if (confirm) {
-    await panel(p, 'import')
-    await p.click(action('import-confirm'))
-  }
+export async function upload(p, contents) {
+  await p.evaluate(([k, g]) => localStorage.setItem(k, JSON.stringify(g)), [key, contents])
+  await p.reload()
+  await settle(p)
 }
 export async function settle(p) {
   await p.waitForFunction(() => document.querySelectorAll('#tray .tile').length === 8)

@@ -14,12 +14,12 @@ import {
   ready,
   serve,
   setPair,
-  startGame,
+  startSeason,
   styles,
   suggestion,
   currentXP,
 } from './game.ts'
-import type { Game, Style, TimeOfDay } from './game.ts'
+import type { Game, Style } from './game.ts'
 import {
   $,
   ambience,
@@ -37,7 +37,7 @@ import { Effects, center, sleep } from './fx.ts'
 import { Soundtrack } from './audio.ts'
 import { Counter } from './counter.ts'
 import { bindDrag } from './pointer.ts'
-import { changedShop, download, key, pickSave, restoreShop, saveShop } from './storage.ts'
+import { changedShop, key, restoreShop, saveShop } from './storage.ts'
 
 let game = restoreShop()
 // The opening combination is a demonstration. A first shelf tap can also
@@ -52,7 +52,6 @@ let keyboardNav = false
 let syncTimer = 0
 let storageOk = true
 let unread: Item[] = []
-let pendingImport: Game | null = null
 let filter: panels.Filter = 'All'
 let query = ''
 let gridOffset = 0
@@ -364,6 +363,14 @@ function finishReveal(discovery: boolean) {
       !ready(game, i) &&
       plan(game, wanted, game.finished)?.[0]?.pair.includes(item),
   )
+  const requested = orders(game).find(
+    (o, i) => o.item === item && o.needs && !game.served.includes(i) && !ready(game, i),
+  )
+  if (requested?.needs) {
+    message('Recipe saved · ' + visitors[requested.guest] + ' wants ' + title(requested.needs), 2950)
+    const pin = $('#customers .customer[data-request="' + item + '"] .ingredient-pin')
+    if (pin) fx.bounce(pin, 1.22)
+  }
   const readyAt = readyIndex(game, item)
   if (readyAt >= 0) {
     const bubble = guest(readyAt).querySelector('.bubble')!
@@ -632,11 +639,8 @@ function handleButton(el: HTMLElement) {
       'help',
       'reset',
       'motion',
-      'lighting',
       'filter',
       'inspect',
-      'export',
-      'import',
       'item-hint',
       'reveal-hint',
       'hint',
@@ -807,40 +811,14 @@ function handleButton(el: HTMLElement) {
       el.setAttribute('aria-checked', String(game.settings.reduced))
       applySettings()
       break
-    case 'lighting':
-      game.settings.day = d.value as TimeOfDay
-      dialog
-        .querySelectorAll<HTMLElement>('[data-action=lighting]')
-        .forEach(node => node.setAttribute('aria-pressed', String(node === el)))
-      applySettings()
-      break
-    case 'export':
-      download(game)
-      break
-    case 'import':
-      pickSave(g => {
-        if (!g) {
-          message('That save could not be read')
-          return
-        }
-        pendingImport = g
-        open('import', panels.ask(false))
-      })
-      break
-    case 'import-confirm':
-      if (pendingImport) {
-        replaceShop(pendingImport)
-        pendingImport = null
-        message('Shop restored')
-      }
-      break
     case 'reset':
-      open('reset', panels.ask(true))
+      open('reset', panels.ask())
       break
     case 'reset-confirm': {
-      const initial = startGame()
+      const initial = startSeason(false, game.season)
       initial.settings = { ...game.settings }
       replaceShop(initial)
+      message('A new season · Fresh orders!', 1900)
       sound.play('bell')
       break
     }
@@ -888,7 +866,7 @@ function enterGame() {
     window.setTimeout(warm, 100)
   }
   window.setTimeout(warm, 850)
-  if (!storageOk) message('Storage unavailable · Export in Settings', 3500)
+  if (!storageOk) message('Storage unavailable · Progress won’t be saved', 3500)
   else if (game.finished && activeRound(game)) message('Festival visits · ' + activeRound(game)!.name, 3000)
   showEndingIfPending()
 }
@@ -909,7 +887,14 @@ const cancelDrag = bindDrag(
       else {
         sound.play('nope')
         fx.shake(land.querySelector('.bubble')!)
-        message(game.served.includes(i) ? 'Already served' : 'They want ' + title(orders(game)[i].item))
+        const ticket = orders(game)[i]
+        message(
+          game.served.includes(i)
+            ? 'Already served'
+            : ticket.needs
+              ? title(ticket.item) + ' with ' + title(ticket.needs)
+              : 'They want ' + title(ticket.item),
+        )
       }
       return
     }

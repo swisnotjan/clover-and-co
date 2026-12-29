@@ -44,7 +44,7 @@ export function readyIndex(g: Game, id: Item | null) {
 }
 export function paintHud(g: Game) {
   const shop = $('#shop')
-  shop.classList.toggle('night', g.settings.day === 'night' || (g.settings.day === 'auto' && g.chapter >= 5))
+  shop.classList.toggle('night', g.chapter >= 5)
   const skin = g.decor === 'meadow' ? '' : '-' + g.decor
   for (const [selector, asset] of [
     ['.cloth', 'mat'],
@@ -123,7 +123,7 @@ export function paintHud(g: Game) {
 
 export function paintOrders(g: Game) {
   const strip = $('#customers')
-  orders(g).forEach(({ guest, item, coins }, i) => {
+  orders(g).forEach(({ guest, item, coins, needs }, i) => {
     let customer = strip.children[i] as HTMLButtonElement
     if (!customer) {
       customer = document.createElement('button')
@@ -135,7 +135,7 @@ export function paintOrders(g: Game) {
     const served = g.served.includes(i)
     const active = ready(g, i)
     const name = visitors[guest]
-    const requested = title(item)
+    const requested = title(item) + (needs ? ' · Made with ' + title(needs) : '')
     const label = served
       ? name + ' · Order complete'
       : active
@@ -145,14 +145,17 @@ export function paintOrders(g: Game) {
     customer.setAttribute('aria-label', label)
     customer.dataset.guest = guest
     customer.dataset.request = item
+    if (needs && !served) customer.dataset.needs = needs
+    else delete customer.dataset.needs
     customer.dataset.tip = served ? name + ' says thanks!' : active ? 'Serve ' + requested : requested
+    const pin = needs && !active && !served ? `<span class="ingredient-pin">${token(needs)}</span>` : ''
     const reward = active
       ? `<span class="deliver">${tick} Serve</span>`
       : `<span class="reward">${ui('coin')}${coins}</span>`
     html(
       customer,
       `<span class="guest">${picture('guests/' + guest + (served ? '-joy' : ''), 'guest-art')}</span>
-      <span class="bubble"><svg aria-hidden="true" class="bubble-tail" viewBox="0 0 30 32" preserveAspectRatio="none"><path fill="#fff5da" d="M23 1 Q18 18 2 24 Q-1 26 4 27 Q20 29 30 23" stroke="#6f391d" stroke-linecap="round" stroke-width="3"/></svg>${served ? ui('heart') : token(item, 'order-item') + reward}</span>`,
+      <span class="bubble"><svg aria-hidden="true" class="bubble-tail" viewBox="0 0 30 32" preserveAspectRatio="none"><path fill="#fff5da" d="M23 1 Q18 18 2 24 Q-1 26 4 27 Q20 29 30 23" stroke="#6f391d" stroke-linecap="round" stroke-width="3"/></svg>${served ? ui('heart') : token(item, 'order-item') + pin + reward}</span>`,
     )
   })
 }

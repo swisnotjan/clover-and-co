@@ -193,6 +193,7 @@ export function orderInfo(g: Game, o: Order) {
       <p class="speech">${o.note}</p>
     </div>
     <div class="request-item">${token(o.item)}<div><h3>${title(o.item)}</h3>
+      ${o.needs ? `<div class="special-ask">Made with ${token(o.needs)} ${title(o.needs)}</div>` : ''}
       <div class="stats mini"><span>${ui('coin')}+${o.coins}</span>${o.xp ? `<span>${ui('level')}+${o.xp} XP</span>` : ''}</div>
     </div></div>
     ${action('item-hint', ui('bulb') + (g.finished && g.known.includes(o.item) ? ' Recipe' : ' Get a hint'), 'primary', `data-id="${o.item}"`)}
@@ -237,13 +238,10 @@ export function settings(g: Game, storageOk: boolean) {
     <div class="settings-list">
      ${slider('music', 'Music')}${slider('effects', 'Sounds')}
      <div class="setting-row"><span>Reduce motion</span><button class="toggle" role="switch" aria-checked="${g.settings.reduced}" aria-label="Reduce motion" data-action="motion"><i></i></button></div>
-     <div class="setting-row"><span>Light</span><div class="toggle-group">
-       ${(['auto', 'day', 'night'] as const).map(v => `<button data-action="lighting" data-value="${v}" aria-pressed="${g.settings.day === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}
-     </div></div>
     </div>
-    <div class="buttons">${action('help', 'How to play', 'cream-button')}${action('boutique', 'Decorate', 'cream-button')}</div>
-    <div class="save-status">${storageOk ? 'Saved on this device' : 'Storage unavailable · Export your save'}</div>
-    <div class="text-actions">${action('export', 'Export', 'link')}${action('import', 'Import', 'link')}${action('reset', 'Start over', 'link warn')}</div>
+    <div class="buttons">${action('help', 'How to play', 'cream-button')}</div>
+    <div class="save-status">${storageOk ? 'Saved on this device' : 'Storage unavailable · Progress won’t be saved'}</div>
+    <div class="text-actions">${action('reset', 'New season', 'link warn')}</div>
   `,
     'settings-panel',
   )
@@ -255,7 +253,7 @@ export function help() {
     `<div class="help-list">
     <div>${smallPair(['sprout', 'water'])}<p>Drag two items to the mat or tap them. Hit <b>Craft</b> to mix.</p></div>
     <div>${token('herb')}<p>New finds stay on your shelf. Use them as often as you like.</p></div>
-    <div>${picture('guests/bear')}<p>Tap an order to see what’s needed. Tap <b>Serve</b> for coins and XP. Serve all three to welcome the next group.</p></div>
+    <div>${picture('guests/bear')}<p>A small pin shows an ingredient the customer wants in the last step. Tap the order for a hint. Serve all three to meet the next group.</p></div>
     <div>${ui('book')}<p>Tap an empty circle to find an ingredient. Your collection keeps every recipe you learn.</p></div>
     <div>${ui('coin')}<p>Tap your coins to decorate. Try tapping the pieces on either end of the counter, too!</p></div>
     <small>1–8 · Pick &nbsp; Space · Craft &nbsp; ← → · Shelf &nbsp; Esc · Clear</small>
@@ -373,11 +371,11 @@ export function mastery() {
   )
 }
 
-export function ask(restart: boolean) {
+export function ask() {
   return frame(
-    restart ? 'Start over?' : 'Load save?',
-    `<div class="confirm">${ui(restart ? 'broom' : 'book')}
-    <p class="note">${restart ? 'This will erase your orders, collection and coins on this device.' : 'This will replace your current shop with the selected save.'}</p>
-    <div class="buttons">${action('close', 'Cancel', 'cream-button')}${action(restart ? 'reset-confirm' : 'import-confirm', restart ? 'Start over' : 'Load save', 'red-button')}</div></div>`,
+    'New season?',
+    `<div class="confirm">${ui('broom')}
+    <p class="note">Start fresh with different orders? Your progress, collection and coins will reset.</p>
+    <div class="buttons">${action('close', 'Cancel', 'cream-button')}${action('reset-confirm', 'New season', 'red-button')}</div></div>`,
   )
 }

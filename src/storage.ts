@@ -1,5 +1,5 @@
 import type { Game } from './game.ts'
-import { restore, startGame } from './game.ts'
+import { restore, startSeason } from './game.ts'
 
 export const key = 'clover-and-co/shop/v2'
 const legacyKey = 'clover-and-co/shop/v1'
@@ -33,9 +33,9 @@ export function restoreShop() {
       }
     }
   } catch {
-    /* Local storage may be disabled. Games can still be exported. */
+    /* Local storage may be disabled. */
   }
-  return startGame(matchMedia('(prefers-reduced-motion: reduce)').matches)
+  return startSeason(matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 export function saveShop(g: Game, reset = false) {
   try {
@@ -56,30 +56,4 @@ export function saveShop(g: Game, reset = false) {
   } catch {
     return false
   }
-}
-export function download(g: Game) {
-  const link = document.createElement('a')
-  const url = URL.createObjectURL(new Blob([JSON.stringify(g, null, 2)], { type: 'application/json' }))
-  link.href = url
-  link.download = 'Clover-and-Co-level-' + (g.chapter + 1) + '.json'
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-}
-export function pickSave(onRead: (g: Game | null) => void) {
-  const input = document.createElement('input')
-  input.type = 'file'
-  input.accept = '.json,application/json'
-  input.onchange = async () => {
-    const file = input.files?.[0]
-    if (!file) return
-    if (file.size > 512000) return onRead(null)
-    try {
-      onRead(restore(JSON.parse(await file.text())))
-    } catch {
-      onRead(null)
-    }
-  }
-  input.click()
 }

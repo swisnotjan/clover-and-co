@@ -588,6 +588,8 @@ export const visitors = {
 } as const
 export type Guest = keyof typeof visitors
 export interface Order {
+  // A special order can ask for one ingredient in the last step.
+  needs?: Item
   guest: Guest
   item: Item
   coins: number

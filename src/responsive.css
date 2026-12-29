@@ -1,0 +1,732 @@
+/* Short landscape and square tablets keep the three customer groups side by side. */
+@media (min-aspect-ratio: 2/1) {
+  #shop {
+    --u: 0.12dvh;
+  }
+  #hud {
+    left: max(5%, 50% - 84dvh);
+    right: max(5%, 50% - 84dvh);
+  }
+  .hills,
+  .evening {
+    background-size: cover;
+    background-position: center 45%;
+  }
+  .prop.left {
+    left: calc(50% - var(--u) * 865);
+  }
+  .prop.right {
+    right: calc(50% - var(--u) * 865);
+  }
+}
+@media (max-aspect-ratio: 7/5) and (min-aspect-ratio: 1/1) {
+  #shop {
+    --u: 0.08vw;
+    --horizon: 39%;
+  }
+  .awning {
+    height: 10%;
+  }
+  .hills,
+  .evening {
+    background-size: cover;
+  }
+  #hud {
+    top: 1.2%;
+  }
+  #customers {
+    height: min(25%, 20vw);
+    width: 84%;
+  }
+  .bubble {
+    height: calc(var(--u) * 131);
+    top: auto;
+    bottom: 32%;
+  }
+  #worktop {
+    top: 44.5%;
+    --mh: min(31dvh, 26vw);
+    --mw: 66vw;
+    width: 95%;
+  }
+  .recipe {
+    --diam: min(14.8dvh, 11.8vw);
+    gap: 1.8vw;
+  }
+  #inventory {
+    width: 93%;
+    height: min(17%, 15.5vw);
+    bottom: 4.7%;
+  }
+  .tile {
+    font-size: calc(18 * var(--u));
+    padding-block: calc(var(--u) * 10);
+  }
+  #book-count {
+    bottom: 8%;
+  }
+  .prop.left {
+    left: -7%;
+  }
+  .prop.right {
+    right: -6.4%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  #shop {
+    --u: min(0.076vw, 0.121dvh);
+    --horizon: 37.5%;
+  }
+  #hud {
+    left: calc(2% + var(--side));
+    right: calc(2% + var(--side));
+  }
+  #worktop {
+    top: 41.5%;
+    --mh: 33dvh;
+    width: calc(var(--u) * 1210);
+  }
+  #customers {
+    width: calc(1075 * var(--u));
+    height: calc(202 * var(--u));
+  }
+  .bubble {
+    height: 67%;
+    right: 7%;
+  }
+  .reward {
+    font-size: max(12px, calc(22 * var(--u)));
+  }
+  #inventory {
+    width: min(96% - 2 * var(--side), 148dvh);
+    height: 19%;
+    bottom: calc(3.35% + var(--safe-bottom) * 0.64);
+  }
+  .tile {
+    font-size: clamp(9px, 2.9dvh, 15px);
+  }
+  .tool-name,
+  #xp {
+    font-size: clamp(10px, 2.7dvh, 16px);
+  }
+  #book-count {
+    font-size: clamp(9px, 2.6dvh, 13px);
+    bottom: -3%;
+  }
+  .logo {
+    width: calc(299 * var(--u));
+  }
+  #pages {
+    top: 100%;
+    height: 4dvh;
+  }
+  .step {
+    width: 6.5%;
+  }
+  .dot {
+    width: 22px;
+  }
+  .step:before {
+    width: 55%;
+  }
+}
+@media (max-aspect-ratio: 999/1000), (max-aspect-ratio: 6/5) and (max-width: 640px) {
+  #shop {
+    --horizon: 38%;
+    --u: min(0.15vw, 0.12dvh);
+  }
+  .awning {
+    height: calc(7.5dvh + var(--safe-top));
+    background-size: calc(132 * var(--u) * 11) calc(162 * var(--u) + var(--safe-top));
+  }
+  .hills,
+  .evening {
+    background-size: cover;
+    background-position: 50% 50%;
+  }
+  #hud {
+    left: 4%;
+    right: 4%;
+    height: 9%;
+    top: var(--safe-top);
+  }
+  .logo {
+    width: min(42vw, 31dvh);
+    top: 1.3dvh;
+  }
+  #level {
+    height: calc(60 * var(--u));
+  }
+  .level-badge {
+    width: calc(62 * var(--u));
+    font-size: calc(27 * var(--u));
+  }
+  .progress-meter {
+    height: calc(33 * var(--u));
+    width: calc(121 * var(--u));
+    margin-left: calc(-15 * var(--u));
+  }
+  #xp {
+    font-size: calc(17 * var(--u));
+  }
+  #coins {
+    height: calc(37 * var(--u));
+    width: calc(89 * var(--u));
+    font-size: calc(20 * var(--u));
+    padding-left: calc(20 * var(--u));
+  }
+  #coins img {
+    width: calc(45 * var(--u));
+    height: calc(45 * var(--u));
+  }
+  .settings-button {
+    width: calc(46 * var(--u));
+    height: calc(46 * var(--u));
+  }
+  .wallet {
+    gap: calc(13 * var(--u));
+  }
+  #customers {
+    width: 95%;
+    height: 26.8%;
+    bottom: calc(100% - var(--horizon) - 1%);
+    gap: 0.45%;
+  }
+  .customer .guest,
+  .customer[data-guest] .guest {
+    left: 3%;
+    height: 64%;
+    width: 85%;
+    max-width: 100%;
+  }
+  .customer[data-guest='bunny'] .guest {
+    height: 65%;
+    left: 0;
+  }
+  .bubble {
+    width: 45%;
+    height: 41%;
+    top: 1%;
+    right: 1%;
+    border-radius: 29%;
+    padding: calc(6 * var(--u)) calc(3 * var(--u)) calc(7 * var(--u));
+  }
+  .thanked .bubble {
+    top: 5%;
+    right: 7%;
+    width: 40%;
+    height: 33%;
+  }
+  .reward {
+    font-size: calc(20 * var(--u));
+    gap: calc(4 * var(--u));
+  }
+  .reward img {
+    width: calc(21 * var(--u));
+    height: calc(21 * var(--u));
+  }
+  .prop.left,
+  .prop.right {
+    top: calc(var(--horizon) - 76 * var(--u));
+    width: calc(114 * var(--u));
+    height: calc(119 * var(--u));
+  }
+  .prop.left {
+    left: calc(-70 * var(--u));
+  }
+  .prop.right {
+    right: calc(-68 * var(--u));
+  }
+  .ledge {
+    top: calc(-7 * var(--u));
+    height: calc(23 * var(--u));
+  }
+  #worktop {
+    top: 41.4%;
+    width: 95%;
+    height: 26.5%;
+    --mw: 100%;
+  }
+  #mat {
+    width: 100%;
+    height: 100%;
+  }
+  .recipe {
+    top: 12%;
+    height: 47%;
+    gap: 3.3vw;
+    --diam: min(18vw, 11.6dvh);
+  }
+  .recipe .plus {
+    width: 5.7vw;
+    height: 5.7vw;
+  }
+  .recipe .arrow {
+    width: 7.6vw;
+    height: 7.1vw;
+  }
+  .mat-controls {
+    bottom: 10%;
+    height: 22%;
+  }
+  #craft {
+    width: min(38vw, 26dvh);
+    font-size: min(5.5vw, 3.5dvh);
+  }
+  #clear {
+    right: 23%;
+    width: min(8vw, 5dvh);
+    height: min(8vw, 5dvh);
+    bottom: 0;
+  }
+  .tool {
+    position: absolute;
+    z-index: 5;
+    height: 35%;
+    width: 22%;
+    bottom: 5.4%;
+    padding: 0;
+  }
+  #journal {
+    left: 3.5%;
+  }
+  #hint {
+    right: 3.5%;
+  }
+  .tool .tool-icon,
+  #hint .tool-icon {
+    width: 60%;
+    height: 69%;
+  }
+  .tool-name {
+    font-size: min(3.1vw, 1.85dvh);
+    min-width: 60%;
+    padding: 0.17em 0.57em 0.25em;
+    margin-top: -3%;
+  }
+  #book-count {
+    display: none;
+  }
+  #inventory {
+    width: 95%;
+    height: calc(26% - 0.5 * var(--safe-bottom));
+    bottom: calc(3.1% + 0.55 * var(--safe-bottom));
+  }
+  #tray {
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 94%;
+    width: 85%;
+    gap: calc(8 * var(--u)) calc(6 * var(--u));
+  }
+  .step {
+    width: 7.5%;
+  }
+  .step:before {
+    width: 68%;
+  }
+  .tile {
+    font-size: min(3.5vw, 1.9dvh);
+    padding-block: calc(7 * var(--u));
+    --corner: calc(13 * var(--u));
+  }
+  .tile .piece {
+    height: 73%;
+    width: 82%;
+  }
+  #pages {
+    height: calc(25 * var(--u));
+    top: calc(100% + 3 * var(--u));
+  }
+  .dot {
+    width: calc(35 * var(--u));
+  }
+}
+@media (max-aspect-ratio: 67/100) {
+  #shop {
+    --u: min(0.195vw, 0.105dvh);
+    --horizon: 35.8%;
+  }
+  #hud {
+    height: 6%;
+    top: var(--safe-top);
+    left: 3%;
+    right: 3%;
+  }
+  .awning {
+    height: calc(5.8dvh + var(--safe-top));
+    background-size: 145vw calc(17vw + var(--safe-top));
+  }
+  .logo {
+    top: calc(var(--safe-top) * 0.15 + 5.3dvh);
+    width: min(49vw, 24.3dvh);
+  }
+  #level {
+    height: calc(53 * var(--u));
+  }
+  .level-badge {
+    width: calc(50 * var(--u));
+  }
+  .progress-meter {
+    height: calc(30 * var(--u));
+    width: calc(112 * var(--u));
+  }
+  #xp {
+    font-size: calc(16 * var(--u));
+  }
+  #customers {
+    width: 97%;
+    height: 23.2%;
+    gap: 0;
+    bottom: calc(100% - var(--horizon) - 0.8%);
+  }
+  .customer .guest,
+  .customer[data-guest] .guest {
+    height: 57%;
+    width: 85%;
+    left: 5%;
+  }
+  .customer[data-guest='bunny'] .guest {
+    height: 61%;
+    left: 1%;
+  }
+  .bubble {
+    height: 42%;
+    width: 55%;
+    right: 1%;
+    top: 1%;
+    padding: calc(6 * var(--u)) calc(1 * var(--u)) calc(8 * var(--u));
+  }
+  .thanked .bubble {
+    top: 8%;
+    right: 8%;
+    width: 45%;
+    height: 29%;
+  }
+  .reward {
+    font-size: min(4vw, 1.9dvh);
+  }
+  .reward img {
+    width: 1em;
+    height: 1em;
+  }
+  .deliver {
+    font-size: min(3.1vw, 1.65dvh);
+    gap: 0;
+  }
+  #worktop {
+    top: 38.2%;
+    height: 28.2%;
+    width: 96%;
+  }
+  .cloth {
+    background-size: 100% 100%;
+  }
+  .recipe {
+    --diam: min(20vw, 10.7dvh);
+    gap: 2.55vw;
+    height: 49%;
+    top: 10%;
+  }
+  .recipe .plus {
+    width: 5.9vw;
+  }
+  #result {
+    margin-left: 0;
+  }
+  #clear {
+    right: 21.3%;
+    bottom: 10%;
+    width: 7.9vw;
+    height: 7.9vw;
+  }
+  .mat-controls {
+    bottom: 16%;
+    height: min(5.7dvh, 11.6vw);
+  }
+  #craft {
+    width: 36vw;
+    font-size: min(6.7vw, 3.3dvh);
+    gap: 1.8vw;
+  }
+  .tool {
+    height: 38%;
+    bottom: 8%;
+    width: 20%;
+  }
+  #journal {
+    left: 3%;
+  }
+  #hint {
+    right: 3%;
+  }
+  .tool-name {
+    font-size: min(3.35vw, 1.75dvh);
+  }
+  .tool .tool-icon,
+  #hint .tool-icon {
+    width: 70%;
+    height: 68%;
+  }
+  .prop.left,
+  .prop.right {
+    top: calc(var(--horizon) - 65 * var(--u));
+    height: calc(86 * var(--u));
+    width: calc(76 * var(--u));
+  }
+  .prop.left {
+    left: calc(-49 * var(--u));
+  }
+  .prop.right {
+    right: calc(-46 * var(--u));
+  }
+  #inventory {
+    height: calc(27.5% - var(--safe-bottom) * 0.5);
+    width: 96%;
+    bottom: calc(3.6% + var(--safe-bottom) * 0.6);
+  }
+  .tile {
+    font-size: min(3.55vw, 1.83dvh);
+    padding-block: calc(9 * var(--u));
+  }
+  #tray {
+    width: 87.2%;
+    height: 95%;
+    padding: calc(5 * var(--u)) calc(5 * var(--u)) calc(9 * var(--u));
+    gap: calc(9 * var(--u)) calc(5 * var(--u));
+  }
+  .tile .piece {
+    width: 87%;
+    height: 74%;
+  }
+  .step {
+    width: 6.4%;
+  }
+  .step:before {
+    width: 81%;
+  }
+  .step:after {
+    min-width: 10px;
+  }
+  #pages {
+    height: 3.3dvh;
+  }
+  .dot {
+    width: min(6vw, 3.2dvh);
+  }
+}
+@media (max-aspect-ratio: 67/100) and (max-height: 700px) {
+  #shop {
+    --horizon: 36.4%;
+  }
+  .logo {
+    top: 5.5dvh;
+    width: 24dvh;
+  }
+  .tile {
+    font-size: clamp(10px, 3.3vw, 12px);
+    padding-block: calc(6 * var(--u));
+  }
+  #worktop {
+    top: 39%;
+    height: 28%;
+  }
+  #inventory {
+    height: 26.6%;
+  }
+}
+@media (max-aspect-ratio: 999/1000), (max-aspect-ratio: 6/5) and (max-width: 640px) {
+  .bubble .bubble-tail,
+  .thanked .bubble .bubble-tail {
+    left: 6%;
+    top: 85%;
+    width: 23%;
+    height: 23%;
+    transform: rotate(-30deg);
+  }
+  .bubble .bubble-tail path {
+    stroke-width: 3.3;
+  }
+  .logo {
+    width: min(36vw, 30dvh);
+  }
+  .logo:before,
+  .logo:after {
+    top: -150%;
+    height: 166%;
+  }
+  #journal,
+  #hint {
+    bottom: 8%;
+  }
+  #clear {
+    right: 22%;
+  }
+  .bubble {
+    top: 0;
+  }
+}
+@media (max-aspect-ratio: 67/100) {
+  .logo {
+    width: min(49vw, 24.3dvh);
+    top: calc(6dvh + var(--safe-top) * 0.15);
+  }
+  .bubble .bubble-tail,
+  .thanked .bubble .bubble-tail {
+    top: 85%;
+    left: 10%;
+    width: 25%;
+    height: 26%;
+  }
+  #decor {
+    position: absolute;
+    inset: calc(6% + var(--safe-top)) 0 auto;
+    height: 6.25%;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .prop.left,
+  .prop.right {
+    top: 0;
+    width: 15%;
+    height: 100%;
+    filter: drop-shadow(0 3px 1px #57230a6b);
+  }
+  .prop.left {
+    left: 3.25%;
+  }
+  .prop.right {
+    right: 3.25%;
+  }
+  #decor::before,
+  #decor::after {
+    content: '';
+    position: absolute;
+    bottom: -4%;
+    width: 18%;
+    height: 13%;
+    background: linear-gradient(#ffce7b, #a75223);
+    border: 1.75px solid #6b331b;
+    box-shadow: 0 2px #6b331b;
+    border-radius: 0 6px 6px 0;
+  }
+  #decor::before {
+    left: -2px;
+  }
+  #decor::after {
+    right: -2px;
+    scale: -1 1;
+  }
+  #clear {
+    right: 21.8%;
+    bottom: 5%;
+    height: 94%;
+  }
+  #clear::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+  .mat-controls {
+    bottom: 16.5%;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  #book-count {
+    bottom: -5%;
+  }
+}
+
+/* Make the shop affordance visible as soon as the first upgrade is affordable. */
+#coins.can-decorate:after {
+  content: '';
+  position: absolute;
+  right: -9%;
+  bottom: -19%;
+  width: 1.04em;
+  height: 1.04em;
+  background:
+    url(./art/ui/plus.webp) center/85% auto no-repeat,
+    linear-gradient(#fff5b4, #e69c46);
+  border: 1.5px solid #783414;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #773313;
+}
+@media (max-aspect-ratio: 999/1000) {
+  #level::after,
+  .settings-button::after,
+  #coins::before,
+  #clear::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    min-width: 42px;
+    min-height: 42px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+  }
+  #prev::after,
+  #next::after {
+    pointer-events: none;
+  }
+  .step:not(:disabled)::before {
+    position: absolute;
+    height: 55%;
+    width: 100%;
+    background-size: 76% auto;
+  }
+  #prev:not(:disabled)::before {
+    right: 0;
+  }
+  #next:not(:disabled)::before {
+    left: 0;
+  }
+  #prev:not(:disabled) {
+    margin-left: -1.6%;
+    padding-left: 1.6%;
+    width: 8%;
+  }
+  #next:not(:disabled) {
+    margin-right: -1.6%;
+    padding-right: 1.6%;
+    width: 8%;
+  }
+}
+@media (max-aspect-ratio: 999/1000) and (min-aspect-ratio: 671/1000),
+  (min-aspect-ratio: 1/1) and (max-aspect-ratio: 6/5) and (max-width: 640px) {
+  .recipe {
+    top: 9.6%;
+    --diam: min(17vw, 10.6dvh);
+  }
+  #hint {
+    width: 18.5%;
+    right: 4%;
+  }
+  #clear {
+    right: 22.8%;
+    width: min(7vw, 5.1dvh);
+  }
+  #hint .tool-icon {
+    width: 72%;
+  }
+  #prev:not(:disabled),
+  #next:not(:disabled) {
+    width: 9.1%;
+  }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  #craft::after,
+  .settings-button::after,
+  #clear::before,
+  #coins::before {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    min-width: 35px;
+    min-height: 35px;
+    width: 100%;
+    height: 100%;
+    transform: translate(-50%, -50%);
+  }
+}

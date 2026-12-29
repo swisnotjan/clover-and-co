@@ -1,0 +1,277 @@
+/* Short, interruptible movements, with one switch for the whole shop. */
+.press {
+  transition:
+    transform 0.16s ease,
+    filter 0.18s ease,
+    translate 0.18s ease,
+    scale 0.14s ease;
+}
+@media (hover: hover) {
+  .press:not(:disabled):hover {
+    translate: 0 -2px;
+    scale: 1.04;
+  }
+  .press.primary[aria-disabled='true']:hover {
+    translate: 0;
+    scale: 1;
+  }
+}
+.press:not(:disabled):active {
+  translate: 0 2px;
+  scale: 0.96;
+}
+#fx,
+#particles,
+#veil {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#fx,
+#particles {
+  pointer-events: none;
+  overflow: hidden;
+}
+#fx {
+  z-index: 39;
+}
+#particles {
+  z-index: 40;
+}
+#fx:empty {
+  display: none;
+}
+.flying,
+.drag-ghost {
+  position: absolute;
+  filter: drop-shadow(0 6px 3px #50261154);
+  will-change: transform;
+}
+.drag-ghost {
+  top: 0;
+  left: 0;
+  filter: drop-shadow(0 12px 8px #50261180) drop-shadow(0 0 7px #fff3a7);
+}
+.dragging .piece {
+  opacity: 0.42;
+}
+#shop:has(.dragging),
+#shop:has(.dragging) button {
+  cursor: grabbing;
+}
+.customer.marked .bubble,
+.tile.marked,
+.circle.marked,
+#clear.marked {
+  scale: 1.08;
+  filter: brightness(1.09) drop-shadow(0 0 9px #fff989);
+}
+.next-unlock {
+  animation: lit 1.8s infinite;
+}
+.step.unread:after {
+  content: '';
+  position: absolute;
+  background: linear-gradient(#ff965f, #ff4828);
+  border: 2px solid #fff4cf;
+  box-shadow: 0 2px 3px #6b2b15;
+  right: 26%;
+  top: 19%;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  animation: beckon 2s infinite;
+}
+#toast,
+.tip {
+  position: fixed;
+  left: 50%;
+  top: 41%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+  text-align: center;
+  border-radius: 50px;
+  background: #4f2719f5;
+  color: #fffbeb;
+  font-weight: 550;
+  font-size: clamp(15px, 1.3vw, 20px);
+  padding: 0.55em 1.15em;
+  border: 2px solid #ebc786;
+  box-shadow: 0 3px 8px #4e29185c;
+  z-index: 60;
+}
+#toast {
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    translate 0.21s;
+  translate: 0 8px;
+  max-width: 92vw;
+  white-space: normal;
+  width: max-content;
+}
+#toast.show {
+  opacity: 1;
+  translate: 0 0;
+}
+.tip {
+  font-size: 15px;
+  z-index: 14;
+  padding: 0.42em 0.89em;
+  animation: tip-in 0.13s ease-out;
+  transform-origin: bottom center;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.2%);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -2deg;
+  }
+  50% {
+    translate: 0 -4%;
+    rotate: 3deg;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 20px);
+  }
+  35% {
+    opacity: 0.78;
+  }
+  55% {
+    opacity: 0.18;
+  }
+  76% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(58px, -90px);
+  }
+}
+@keyframes beckon {
+  0%,
+  75%,
+  100% {
+    scale: 1;
+  }
+  82% {
+    scale: 1.08;
+  }
+  92% {
+    scale: 0.98;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100%,
+  72% {
+    transform: scale(0.88) rotate(-8deg);
+    opacity: 0.85;
+  }
+  85% {
+    transform: scale(1.19) rotate(6deg);
+    opacity: 1;
+  }
+}
+@keyframes lit {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px #fcf686);
+  }
+  50% {
+    filter: drop-shadow(0 0 15px #fcf686);
+  }
+}
+@keyframes reveal {
+  0% {
+    scale: 0.74;
+    opacity: 0;
+  }
+  65% {
+    scale: 1.04;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes whoosh {
+  0% {
+    scale: 0.1;
+    rotate: -20deg;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.09;
+    rotate: 4deg;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes enter {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+.reduced *,
+.reduced *::before,
+.reduced *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+.reduced .motes {
+  display: none;
+}
+.first#craft {
+  animation: invite 3.2s ease-in-out infinite;
+}
+@keyframes invite {
+  0%,
+  55%,
+  100% {
+    scale: 1;
+  }
+  65% {
+    scale: 1.045;
+  }
+  74% {
+    scale: 0.996;
+  }
+  82% {
+    scale: 1.03;
+  }
+}

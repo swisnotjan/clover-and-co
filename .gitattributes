@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+*.mp3 binary
+*.zip binary
+Clover-and-Co.html -text -diff linguist-generated=true
+public/main.js -text linguist-generated=true
+public/style.css -text linguist-generated=true

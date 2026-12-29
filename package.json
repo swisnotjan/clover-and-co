@@ -1,0 +1,30 @@
+{
+  "name": "clover-and-co",
+  "description": "A little alchemy shop in the hills",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "dev": "node tools/build.mjs --watch",
+    "test": "node --experimental-strip-types --test tests/*.test.mts",
+    "playtest": "node tests/playtest.mjs",
+    "art": "node tools/art.mjs",
+    "format": "prettier --write src tools tests",
+    "check:ui": "node tests/interactions.mjs && node tests/layout.mjs && node tests/collection.mjs && node tests/milestones.mjs",
+    "check:touch": "node tests/touch.mjs",
+    "check:release": "node tests/release.mjs",
+    "qa": "npm run typecheck && npm test && npm run build && npm run check:ui && npm run check:touch && npm run playtest && npm run check:release"
+  },
+  "devDependencies": {
+    "@fontsource/fredoka": "6.0.0",
+    "@fontsource/nunito": "6.0.1",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "playwright": "1.58.2",
+    "prettier": "3.10.3",
+    "sharp": "0.35.6",
+    "typescript": "7.1.2"
+  }
+}

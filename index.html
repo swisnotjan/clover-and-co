@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#167866">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Clover &amp; Co. · A Little Alchemy Shop">
+  <meta property="og:description" content="Run a cozy little shop, discover 120 recipes and help eight neighbors prepare for the Starlight Festival.">
+  <meta property="og:url" content="https://swisnotjan.github.io/clover-and-co/">
+  <meta property="og:image" content="https://swisnotjan.github.io/clover-and-co/preview.png">
+  <meta property="og:image:alt" content="A bear, a rabbit and a fox ordering bread, a sunflower and bricks at Clover &amp; Co.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="A cozy little alchemy shop. Pair ingredients, discover recipes and make wishes come true at the Starlight Festival.">
+  <title>Clover &amp; Co. · A Little Alchemy Shop</title>
+  <link rel="icon" href="./public/art/favicon.png" type="image/png">
+  <link rel="preload" href="./public/art/village.webp" as="image">
+  <link rel="preload" href="./public/art/mat.webp" as="image">
+  <link rel="stylesheet" href="./public/style.css">
+  <script defer src="./public/main.js"></script>
+</head>
+<body>
+  <main id="shop" aria-label="Clover &amp; Co.">
+    <div id="view" aria-hidden="true">
+      <div class="hills"></div>
+      <div class="evening"></div>
+      <div class="motes"></div>
+    </div>
+    <div class="counter" aria-hidden="true"><div class="ledge"></div></div>
+    <div class="awning" aria-hidden="true"></div>
+    <div id="decor" aria-hidden="true"></div>
+    <header id="hud">
+      <button id="level" type="button" class="press" data-action="progress">
+        <span class="level-badge"><span id="level-count">1</span></span>
+        <span class="progress-meter"><span id="xp-fill"></span><span id="xp"></span></span>
+      </button>
+      <h1 class="logo"><img src="./public/art/sign.webp" alt="Clover &amp; Co." draggable="false"></h1>
+      <div class="wallet">
+        <button id="coins" class="press" data-action="boutique" aria-label="Decorate shop">
+          <img src="./public/art/ui/coin.webp" alt="" draggable="false">
+          <span id="balance">0</span>
+        </button>
+        <button class="press settings-button" id="settings" data-action="settings" aria-label="Settings">
+          <img src="./public/art/ui/gear.webp" alt="" draggable="false">
+        </button>
+      </div>
+    </header>
+    <section aria-label="Customer orders" id="customers"></section>
+    <section aria-label="Crafting table" id="worktop">
+      <button id="journal" class="tool press" data-action="journal" aria-label="Collection">
+        <span class="tool-icon"><img src="./public/art/ui/book.webp" alt="" draggable="false"></span>
+        <span class="tool-name">Collection</span><span id="book-count"></span>
+      </button>
+      <div id="mat">
+        <div class="cloth"></div>
+        <div class="recipe">
+          <button type="button" class="slot circle" id="slot-0" data-slot="0" data-action="slot"></button>
+          <img class="plus symbol" src="./public/art/ui/plus.webp" draggable="false" alt="+">
+          <button type="button" class="slot circle" id="slot-1" data-slot="1" data-action="slot"></button>
+          <img class="arrow symbol" src="./public/art/ui/arrow.webp" draggable="false" alt="makes">
+          <button type="button" id="result" class="circle" data-action="result"></button>
+        </div>
+        <div class="mat-controls">
+          <button type="button" id="craft" class="primary press" data-action="craft">
+            <img class="button-spark" src="./public/art/ui/shine.webp" draggable="false" alt="">
+            <span>Craft</span>
+            <img class="button-spark" src="./public/art/ui/shine.webp" draggable="false" alt="">
+          </button>
+          <button type="button" id="clear" class="press" data-action="clear" aria-label="Clear table">
+            <img src="./public/art/ui/broom.webp" draggable="false" alt="">
+          </button>
+        </div>
+      </div>
+      <button id="hint" class="tool press" data-action="hint" aria-label="Hint">
+        <span class="tool-icon"><img src="./public/art/ui/bulb.webp" draggable="false" alt=""></span>
+        <span class="tool-name">Hint</span>
+      </button>
+    </section>
+    <section id="inventory" aria-label="Ingredient shelf">
+      <div class="rack">
+        <button id="prev" class="step press" data-action="previous" aria-label="Previous ingredients"></button>
+        <div id="tray"></div>
+        <button id="next" class="step press" data-action="next" aria-label="More ingredients"></button>
+      </div>
+      <div id="pages"></div>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="live" class="sr" role="status" aria-live="polite"></div>
+  <div id="veil" hidden>
+    <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"></section>
+  </div>
+  <div id="fx" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <noscript>Please enable JavaScript to open the shop.</noscript>
+</body>
+</html>

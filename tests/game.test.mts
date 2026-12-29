@@ -29,6 +29,8 @@ import {
   preview,
   choose,
   availableAt,
+  activeRound,
+  unlockNote,
   nextSecret,
 } from '../src/game.ts'
 import type { Game } from '../src/game.ts'
@@ -122,17 +124,20 @@ test('the story can be played from a blank save in any customer order, even afte
     for (const [i, c] of chapters.entries()) {
       assert.equal(g.chapter, i)
       assert.equal(currentXP(g), 0)
-      for (const slot of sequence) {
-        complete(g, c.orders[slot].item)
-        assert.ok(ready(g, slot))
-        const receipt = serve(g, slot)
-        assert.ok(receipt)
-        xp += receipt.receipt.xp
-        assert.equal(totalXP(g), xp)
-        for (const style of styles) buy(g, style.id)
-        assert.ok(g.coins >= 0)
-        roundTrip(g)
-      }
+      for (const [j, round] of c.rounds.entries())
+        for (const slot of sequence) {
+          assert.equal(g.round, j)
+          assert.deepEqual(activeRound(g), round)
+          complete(g, round.orders[slot].item)
+          assert.ok(ready(g, slot))
+          const receipt = serve(g, slot)
+          assert.ok(receipt)
+          xp += receipt.receipt.xp
+          assert.equal(totalXP(g), xp)
+          for (const style of styles) buy(g, style.id)
+          assert.ok(g.coins >= 0)
+          roundTrip(g)
+        }
     }
     assert.equal(g.finished, true)
     assert.equal(g.endingPending, true)
@@ -180,7 +185,8 @@ test('malformed saves, invalid coordinates and unaffordable purchases are reject
     { ...g, known: [] },
     { ...g, slots: ['dragon', null] },
     { ...g, coins: -3 },
-    { ...g, version: 2 },
+    { ...g, version: 99 },
+    { ...g, round: 99 },
     { ...g, finished: true },
     { ...g, served: [0, 0] },
     { ...g, found: ['???'] },
@@ -193,25 +199,31 @@ test('each clue has a unique pair, and every hidden trail stays playable at its 
   assert.equal(new Set(recipes.map(r => r.clue)).size, recipes.length)
   for (const [chapter, section] of chapters.entries()) {
     assert.equal(g.chapter, chapter)
-    while (true) {
-      const secret = nextSecret(g)
-      if (!secret) break
-      assert.equal(nextSecret(g, secret.result), secret)
-      assert.ok(setPair(g, secret.pair))
-      const mix = craft(g)
-      assert.equal(mix?.success, true)
-      assert.ok(mix?.firstPair)
+    for (const batch of section.rounds) {
+      while (true) {
+        const secret = nextSecret(g)
+        if (!secret) break
+        assert.equal(nextSecret(g, secret.result), secret)
+        assert.ok(setPair(g, secret.pair))
+        const mix = craft(g)
+        assert.equal(mix?.success, true)
+        assert.ok(mix?.firstPair)
+        roundTrip(g)
+      }
+      for (const id of items) {
+        assert.equal(g.known.includes(id), !unlockNote(g, id), id)
+        if (batch === section.rounds.at(-1))
+          assert.equal(g.known.includes(id), availableAt.get(id)! <= chapter + 1, id)
+      }
+      for (const [i, o] of batch.orders.entries()) {
+        assert.equal(ready(g, i), true, o.item)
+        assert.ok(serve(g, i))
+      }
       roundTrip(g)
     }
-    for (const id of items) assert.equal(g.known.includes(id), availableAt.get(id)! <= chapter + 1, id)
-    for (const [i, o] of section.orders.entries()) {
-      assert.equal(ready(g, i), true, o.item)
-      assert.ok(serve(g, i))
-    }
-    roundTrip(g)
   }
-  assert.equal(g.known.length, 64)
-  assert.equal(g.found.length, 120)
+  assert.equal(g.known.length, 128)
+  assert.equal(g.found.length, recipes.length)
   assert.equal(nextSecret(g), undefined)
   assert.equal(g.finished, true)
 })
@@ -255,23 +267,24 @@ test('inconsistent progress does not survive restore', () => {
   for (const fragment of wrong) assert.equal(restore({ ...g, ...fragment }), null, JSON.stringify(fragment))
 })
 
-test('finishing unlocks a display, respects the current decor and upgrades older saves', () => {
+test('finishing unlocks a display and respects the current decor', () => {
   const g = startGame()
   for (const chapter of chapters) {
-    for (const [i, o] of chapter.orders.entries()) {
-      complete(g, o.item)
-      serve(g, i)
-      if (!g.finished) {
-        assert.equal(buy(g, 'festival'), false)
-        if (g.coins >= 90 && !g.owned.includes('market')) assert.ok(buy(g, 'market'))
+    for (const batch of chapter.rounds)
+      for (const [i, o] of batch.orders.entries()) {
+        complete(g, o.item)
+        serve(g, i)
+        if (!g.finished) {
+          assert.equal(buy(g, 'festival'), false)
+          if (g.coins >= 90 && !g.owned.includes('market')) assert.ok(buy(g, 'market'))
+        }
       }
-    }
   }
   assert.ok(g.owned.includes('festival'))
   assert.equal(g.display, 'market')
   const old = structuredClone(g)
   old.owned = old.owned.filter(item => item !== 'festival')
-  assert.deepEqual(restore(old), g)
+  assert.equal(restore(old), null)
   const coins = g.coins
   assert.ok(buy(g, 'festival'))
   assert.equal(g.display, 'festival')
@@ -281,13 +294,14 @@ test('finishing unlocks a display, respects the current decor and upgrades older
 
 test('the full set of possible experiments remains reversible and fits the save limit', () => {
   const g = startGame()
-  for (const _chapter of chapters) {
-    for (let next = nextSecret(g); next; next = nextSecret(g)) {
-      setPair(g, next.pair)
-      assert.ok(craft(g)?.success)
+  for (const chapter of chapters)
+    for (const _round of chapter.rounds) {
+      for (let next = nextSecret(g); next; next = nextSecret(g)) {
+        setPair(g, next.pair)
+        assert.ok(craft(g)?.success)
+      }
+      for (const i of [1, 2, 0]) serve(g, i)
     }
-    for (const i of [1, 2, 0]) serve(g, i)
-  }
   const coins = g.coins
   for (const a of items) {
     for (const b of items) {

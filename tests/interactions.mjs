@@ -246,7 +246,7 @@ try {
   await panel(q, 'discovery')
   await close(q)
   await p.bringToFront()
-  await p.locator('#book-count').filter({ hasText: '12 / 64' }).waitFor()
+  await p.locator('#book-count').filter({ hasText: '12 / 128' }).waitFor()
   await click('#settings')
   await click('[data-value=auto]')
   assert.ok((await state(q)).known.includes('tree'))

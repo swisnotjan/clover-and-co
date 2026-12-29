@@ -13,6 +13,14 @@ const atlas = {
   'items-c': 'egg nest chick hen cake bee honey pancakes milk cheese butter cookie ice icecream kitten mouse',
   'items-d':
     'moon star crystal wand potion orb owl mushroom dust firefly dragon phoenix fairy lantern starcake wish',
+  'items-e':
+    'oven toast jamtoast lemon lemonade lemontea press oil hammer nails crate bench birdhouse pot planter handle',
+  'items-f':
+    'hive feather batter pan omelet cream churn yarn sandwich shake sundae cheesecake honeytea cattoy popsicle icedtea',
+  'items-h':
+    'comb wax candle birthday dragonegg spellfire tag lights mirror mirrorball pendant treasure scepter flyingbroom bouquet vase',
+  'items-g':
+    'moonwater ink quill paper letter spellbook glowcap broom gold chime crown ribbon garland present invitation skylight',
   tools: 'level coin gear book bulb broom purse medal shine arrow plus mystery chest shop daisy heart',
   guests: 'bear bunny fox raccoon',
   friends: 'tabby hedgehog fawn pup',
@@ -51,8 +59,9 @@ function cell(src, n, i) {
     ][i]
   const cx = i % n,
     cy = Math.floor(i / n)
-  const x = [0, 311, 623, 933, 1254],
-    y = [0, 318, 625, 926, 1254]
+  const expansion = ['items-e', 'items-f', 'items-g', 'items-h'].includes(src)
+  const x = expansion ? [0, 320, 622, 930, 1254] : [0, 311, 623, 933, 1254],
+    y = expansion ? [0, 315, 625, 928, 1254] : [0, 318, 625, 926, 1254]
   return bounds(x[cx], y[cy], x[cx + 1], y[cy + 1])
 }
 // Locate the inked silhouette without letting isolated low-alpha specks dictate scaling.
@@ -105,10 +114,41 @@ for (const [sheet, list] of Object.entries(atlas)) {
         const size = { items: 256, ui: 256, guests: 492, props: 460 }[group]
         const out = crop.resize(size, size, { fit: 'inside', background: transparent })
         const info = await encode(out, name + suffix, group)
-        sizes[name + suffix] = [info.width, info.height]
+        sizes[(group === 'items' ? 'items/' : '') + name + suffix] = [info.width, info.height]
       }),
     )
   }
+}
+// Preserve the painted hop height and flap cycle. Use one fixed scale and
+// anchor for the entire four-frame row instead of fitting individual poses.
+await mkdir(path.join(dir, 'effects'), { recursive: true })
+const frameSize = 160
+for (const [row, name] of ['bee', 'mouse', 'dragon', 'fairy', 'firefly', 'chick'].entries()) {
+  const sheet = source(row < 4 ? 'companions' : 'trinkets')
+  const frames = []
+  for (let i = 0; i < 4; i++) {
+    const left = Math.round(i * 313.5)
+    const top = Math.round((row % 4) * 313.5)
+    const input = await sheet
+      .clone()
+      .extract({ left, top, width: 313, height: 313 })
+      .resize(frameSize, frameSize)
+      .png()
+      .toBuffer()
+    frames.push({ input, top: 0, left: i * frameSize })
+  }
+  await encode(
+    sharp({
+      create: { width: frameSize * 4, height: frameSize, channels: 4, background: transparent },
+    }).composite(frames),
+    name,
+    'effects',
+  )
+}
+const flecks = source('trinkets')
+for (const [i, name] of ['white', 'pink', 'leaf', 'cork', 'bubble', 'aqua', 'blossom', 'daisy'].entries()) {
+  const part = await ink(flecks.clone().extract(cell('trinkets', 4, i + 8)))
+  await encode(part.resize(100, 100, { fit: 'inside' }), name, 'effects')
 }
 const rewards = source('rewards')
 const { width: rw, height: rh } = await rewards.metadata()

@@ -1,17 +1,29 @@
 import {
   byResult,
+  campaignOrders,
   categories,
   category,
   chapters,
   items,
+  kind,
   pairKey,
   recipes,
-  starters,
   title,
   visitors,
 } from './catalog.ts'
 import type { Category, Item, Order, Pair, Recipe } from './catalog.ts'
-import { availableAt, decorations, displays, nextSecret, orders, servedCount, totalXP } from './game.ts'
+import {
+  activeRound,
+  decorations,
+  displays,
+  nextSecret,
+  orders,
+  remainingVisits,
+  newUse,
+  servedCount,
+  totalXP,
+  unlockNote,
+} from './game.ts'
 import type { Game } from './game.ts'
 import { art, picture, tick, token, ui } from './view.ts'
 
@@ -47,13 +59,20 @@ export function discovery(item: Item, pair: Pair) {
 }
 
 export type Filter = 'All' | Category
-export function collection(g: Game, filter: Filter) {
+export function collection(g: Game, filter: Filter, picking = false) {
   const complete = g.known.length === items.length
   const master = g.found.length === recipes.length
+  const partner = picking && g.slots.filter(Boolean).length === 1 ? (g.slots[0] ?? g.slots[1]) : null
   return frame(
-    'Collection',
+    picking ? 'Choose an item' : 'Collection',
     `
-    <div class="journal-header">
+    <div class="journal-header ${picking ? 'selecting' : ''}">
+    ${
+      picking
+        ? partner
+          ? `<div class="pick-pair">${token(partner)}${ui('plus')}${ui('mystery')}</div>`
+          : ''
+        : `
       <div class="stats mini">
         ${
           complete
@@ -63,7 +82,8 @@ export function collection(g: Game, filter: Filter) {
         <button type="button" class="recipe-link press" data-action="secret" aria-label="${master ? 'Master alchemist' : 'Find a hidden recipe'}">
           ${ui(master ? 'medal' : 'shine')} ${g.found.length}/${recipes.length} recipes ${ui('arrow', 'go')}
         </button>
-      </div>
+      </div>`
+    }
       <label class="search">${bookIcon}<input type="search" autocapitalize="off" autocomplete="off" placeholder="Find an item" maxlength="24" aria-label="Find an item"></label>
     </div>
     <nav class="tabs" aria-label="Item type">${(['All', ...categories] as Filter[])
@@ -78,20 +98,31 @@ export function collection(g: Game, filter: Filter) {
   )
 }
 
-export function collectionGrid(g: Game, filter: Filter, query: string) {
+export function collectionGrid(g: Game, filter: Filter, query: string, picking = false) {
   const search = query.trim().toLowerCase()
+  const partner = picking && g.slots.filter(Boolean).length === 1 ? (g.slots[0] ?? g.slots[1]) : null
   const matching = (id: Item) =>
-    (filter === 'All' || category(id) === filter) && title(id).toLowerCase().includes(search)
-  const list = items
+    (filter === 'All' || category(id) === filter || kind(id) === filter) &&
+    title(id).toLowerCase().includes(search)
+  const list = (picking ? items.filter(id => g.known.includes(id)) : items)
     .filter(matching)
     .sort((a, b) => Number(g.known.includes(b)) - Number(g.known.includes(a)))
   return (
     list
       .map(id => {
         const known = g.known.includes(id),
-          locked = availableAt.get(id)! > g.chapter + 1
-        return `<button class="entry press ${known ? '' : 'unknown'}" data-action="inspect" data-id="${id}" aria-label="${title(id)}${known ? '' : ' · Undiscovered'}">
-      ${token(id)}<span>${known || search ? title(id) : locked ? 'Lv. ' + availableAt.get(id) : '?'}</span>
+          locked = unlockNote(g, id)
+        const pinned = partner === id
+        const match = partner && !pinned ? pairKey([id, partner]) : ''
+        const label = !known
+          ? 'unknown'
+          : g.found.includes(match)
+            ? 'done-pair'
+            : g.tried.includes(match)
+              ? 'near-miss'
+              : ''
+        return `<button class="entry press ${label}" data-action="${picking ? 'select-ingredient' : 'inspect'}" ${pinned ? 'disabled' : ''} data-id="${id}" aria-label="${title(id)}${known ? '' : ' · Undiscovered'}">
+      ${token(id)}<span>${known || search ? title(id) : locked || '?'}</span>
       ${locked ? lock : ''}
     </button>`
       })
@@ -101,23 +132,25 @@ export function collectionGrid(g: Game, filter: Filter, query: string) {
 
 export function detail(g: Game, id: Item) {
   const known = g.known.includes(id),
-    level = availableAt.get(id)!
+    locked = unlockNote(g, id)
   const all = byResult.get(id)!
   const learned = all.filter(r => g.found.includes(pairKey(r.pair)))
   const intact = category(id) === 'Basics'
   const untried = known && nextSecret(g, id)
-  const combos = recipes.filter(r => r.pair.includes(id) && g.found.includes(pairKey(r.pair)))
+  const uses = recipes.filter(r => r.pair.includes(id))
+  const combos = uses.filter(r => g.found.includes(pairKey(r.pair)))
+  const available = known && newUse(g, id)
   const defaultAction = known
     ? action('use-item', 'Use item', 'primary', `data-id="${id}"`)
-    : level > g.chapter + 1
-      ? `<p class="note">${lock} Unlocks at level ${level}</p>`
+    : locked
+      ? `<p class="note">${lock} ${locked.startsWith('Lv.') ? 'Unlocks at level ' + locked.slice(4) : 'Arrives with ' + locked.toLowerCase()}</p>`
       : action('item-hint', ui('bulb') + ' Get a hint', 'primary', `data-id="${id}"`)
   return frame(
     known ? title(id) : 'Mystery item',
     `
     <div class="detail-body">
       <div class="item-medallion ${known ? '' : 'unknown'}">${token(id)}</div>
-      <div class="detail-category">${category(id)}${!known && level <= g.chapter + 1 ? ' · ' + title(id) : ''}</div>
+      <div class="detail-category">${kind(id)}${!known && !locked ? ' · ' + title(id) : ''}</div>
       ${intact && known ? '<p class="note">A basic ingredient. Always on your shelf.</p>' : ''}
       ${
         known && !intact
@@ -130,14 +163,15 @@ export function detail(g: Game, id: Item) {
               )
               .join('')}</div>
         <div class="recipe-count">${learned.length} / ${all.length} ${all.length === 1 ? 'recipe' : 'recipes'}
-          ${untried ? `<button class="recipe-link press" data-action="secret" data-id="${id}">${ui('bulb')}Find another</button>` : ''}
+          ${untried ? `<button class="recipe-link press" data-action="secret" data-id="${id}">${ui('bulb')}${learned.length ? 'Find another' : 'Learn recipe'}</button>` : g.keepsakes.includes(id) ? `<button class="recipe-link press" data-action="item-hint" data-id="${id}">${ui('bulb')}Learn recipe</button>` : ''}
         </div>`
           : ''
       }
       ${defaultAction}
+      ${known && uses.length ? `<div class="uses recipe-count"><b>Uses · ${combos.length}/${uses.length}</b>${available ? action('use-hint', ui('bulb') + 'Find a use', 'recipe-link', `data-id="${id}"`) : ''}</div>` : ''}
       ${
         combos.length
-          ? `<h3>Pairs with</h3><div class="related">${combos
+          ? `<div class="related">${combos
               .map(r => {
                 const other = r.pair.find(p => p !== id)!
                 return `<button class="related-pair press" data-action="load-recipe" data-key="${pairKey(r.pair)}" aria-label="Combine with ${title(other)} to make ${title(r.result)}">${token(other)}${ui('arrow')}${token(r.result)}</button>`
@@ -168,7 +202,7 @@ export function orderInfo(g: Game, o: Order) {
 }
 
 export function hintInfo(g: Game, target: Item, r: Recipe, revealed: boolean, extra = false) {
-  const finishedStep = g.finished && g.known.includes(target)
+  const finishedStep = g.finished && orders(g).some(o => o.item === target)
   const full = revealed || g.found.includes(pairKey(r.pair))
   const key = pairKey(r.pair)
   const clue = r.clue
@@ -221,9 +255,9 @@ export function help() {
     `<div class="help-list">
     <div>${smallPair(['sprout', 'water'])}<p>Drag two items to the mat or tap them. Hit <b>Craft</b> to mix.</p></div>
     <div>${token('herb')}<p>New finds stay on your shelf. Use them as often as you like.</p></div>
-    <div>${picture('guests/bear')}<p>Tap an order to see what’s needed. Tap <b>Serve</b> to earn coins and XP.</p></div>
-    <div>${ui('book')}<p>Find items and replay recipes in your collection. Try a hint if you get stuck.</p></div>
-    <div>${ui('coin')}<p>Tap your coins to decorate the shop. Help the village get ready for the Starlight Festival!</p></div>
+    <div>${picture('guests/bear')}<p>Tap an order to see what’s needed. Tap <b>Serve</b> for coins and XP. Serve all three to welcome the next group.</p></div>
+    <div>${ui('book')}<p>Tap an empty circle to find an ingredient. Your collection keeps every recipe you learn.</p></div>
+    <div>${ui('coin')}<p>Tap your coins to decorate. Try tapping the pieces on either end of the counter, too!</p></div>
     <small>1–8 · Pick &nbsp; Space · Craft &nbsp; ← → · Shelf &nbsp; Esc · Clear</small>
     </div>${action('close', 'Got it')}`,
     'help-panel',
@@ -267,14 +301,32 @@ export function progress(g: Game) {
     `
     <div class="stats progress-stats"><span>${ui('level')}${totalXP(g)} XP</span>
       <span>${ui('heart')}${servedCount(g)} ${servedCount(g) === 1 ? 'order' : 'orders'}</span></div>
+    ${
+      activeRound(g)
+        ? `<div class="visit-list"><b>${activeRound(g)!.name}</b>
+      <span>${g.finished ? 'Festival visits' : 'Group ' + (g.round + 1) + ' / ' + chapters[g.chapter].rounds.length}</span>
+      <div>${orders(g)
+        .map((o, i) => (g.served.includes(i) ? tick : token(o.item)))
+        .join('')}</div></div>`
+        : ''
+    }
     <div class="chapters">${chapters
       .map((c, i) => {
         const done = i < g.chapter || g.finished
+        const missed = c.rounds.filter(r => g.returning.includes(r.orders[0].item))
+        const counts = done
+          ? c.orders.length -
+            missed.length * 3 +
+            (g.finished && missed.some(r => r === activeRound(g)) ? g.served.length : 0)
+          : i === g.chapter
+            ? g.round * 3 + g.served.length - missed.length * 3
+            : 0
         return `<div class="chapter ${done ? 'done' : i === g.chapter ? 'here' : 'locked'}">
       <b>${i + 1}</b><span>${c.name}</span>
-      <div>${done ? tick : i > g.chapter ? lock : c.orders.map((o, j) => (g.served.includes(j) ? tick : token(o.item))).join('')}</div></div>`
+      <div>${done && !missed.length ? tick : i > g.chapter ? lock : ui('heart')} ${counts}/${c.orders.length}</div></div>`
       })
       .join('')}</div>
+    ${remainingVisits(g) ? `<p class="note">${remainingVisits(g)} new orders ${g.finished ? 'at the counter' : 'after the festival'}</p>` : ''}
     ${g.finished ? action('ending', 'Festival postcard') : action('close', 'Back to shop')}`,
     'progress-panel',
   )
@@ -282,11 +334,12 @@ export function progress(g: Game) {
 
 export function levelUp(g: Game) {
   const intro = chapters[g.chapter]
-  const icons = starters[g.chapter].length ? starters[g.chapter] : orders(g).map(o => o.item)
+  const icons = activeRound(g)!.stock
   return `<div class="sheet levelup-panel">${ribbon('Level ' + (g.chapter + 1) + '!')}<div class="sheet-wrap"><div class="scroll">
     <h3>${intro.name}</h3>
     <div class="level-icons">${icons.map(id => chip(id)).join('')}</div>
     <p class="note">${intro.intro}</p>
+    <div class="group-tally">${intro.rounds.map(() => `<span>${ui('heart').repeat(3)}</span>`).join('')} ${intro.orders.length} orders</div>
     ${action('close', 'Continue')}
   </div></div></div>`
 }
@@ -294,7 +347,7 @@ export function ending(g: Game) {
   return `<div class="sheet finale-panel">${ribbon('Starlight Festival')}<div class="sheet-wrap"><div class="scroll">
     <div class="postcard"><img src="${art('finale')}" alt="Bram, Finn, Poppy and Pip sharing the star cake under the wish tree"></div>
     <h3>You made their wishes come true!</h3>
-    <p class="note">All 24 orders delivered. The shop is yours to keep.</p>
+    <p class="note">${g.returning.length ? 'The festival is here! ' + remainingVisits(g) + ' new orders await you.' : 'All ' + campaignOrders.length + ' orders delivered. The shop is yours to keep.'}</p>
     <div class="reward-gift">${picture('props/wish-tree')}Festival display unlocked${picture('props/star-cake')}</div>
     <div class="stats progress-stats"><span>${ui('book')}${g.known.length} / ${items.length}</span><span>${ui('shine')}${g.found.length} / ${recipes.length}</span></div>
     ${action('close', 'Keep playing')}

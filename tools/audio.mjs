@@ -20,13 +20,29 @@ const tracks = {
   bell: [1.8, 4],
   victory: [7.2, 0],
   swish: [0.7, 11],
+  // Duration, gain in dB, and start of the selected foley take.
+  bubbles: [0.54, 1, 0],
+  leaves: [0.62, 15, 0.02],
+  fruit: [0.55, 3, 0.06],
+  kindle: [0.45, 4, 0.22],
+  charms: [1.12, 6, 0.015],
+  puff: [0.55, 1, 0.21],
+  visitor: [0.52, -1, 0.4],
 }
-for (const [name, [duration, level]] of Object.entries(tracks)) {
+for (const [name, [duration, level, start]] of Object.entries(tracks)) {
+  if (process.argv.includes('--counter') && start === undefined) continue
   const song = duration > 10,
     src = base + name + '.wav',
     dest = 'public/sounds/' + name + '.mp3'
   if (!existsSync(src)) throw new Error('Missing Sound master for ' + name)
   const filters = ['volume=' + level + 'dB']
+  if (start !== undefined)
+    filters.push(
+      'atrim=start=' + start + ':duration=' + duration,
+      'asetpts=PTS-STARTPTS',
+      'afade=t=in:st=0:d=0.005',
+      'afade=t=out:st=' + (duration - 0.09) + ':d=0.085',
+    )
   if (song) filters.push('afade=t=in:st=0:d=0.45', 'afade=t=out:st=' + (duration - 3.5) + ':d=3.45')
   execFileSync('ffmpeg', [
     '-hide_banner',

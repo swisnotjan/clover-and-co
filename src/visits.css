@@ -1,0 +1,266 @@
+/* Small markers on the XP meter keep the counter clear for the three shoppers. */
+#group-pips {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  bottom: 8%;
+  left: 60%;
+  transform: translateX(-50%);
+}
+#group-pips i {
+  display: block;
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  border-radius: 50%;
+  border: max(1px, calc(1.6 * var(--u))) solid #743515;
+  background: #97512c;
+  box-shadow:
+    inset 0 2px 1px #431d12aa,
+    0 1px 1px #ffe0af;
+}
+#group-pips i.complete {
+  background: linear-gradient(#bef685, #27cb8c);
+  box-shadow: 0 1px 2px #41170d77;
+}
+#group-pips i.current {
+  background: linear-gradient(#ffffbc, #ffb118);
+  box-shadow: 0 1px 2px #41170d77;
+  scale: 1.15;
+}
+#xp {
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+#xp img {
+  display: inline-block;
+  width: 1.12em;
+  height: 1.12em;
+  margin-right: 0.3em;
+  vertical-align: -0.18em;
+  object-fit: contain;
+}
+.group-tally,
+.group-tally span,
+.visit-list > div,
+.pick-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.group-tally {
+  gap: 8px;
+  margin: 0 auto 15px;
+  font-size: 15px;
+  color: #865031;
+}
+.group-tally span {
+  gap: 1px;
+}
+.group-tally img {
+  width: clamp(10px, 2.7vw, 15px);
+}
+.visit-list {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 1px 6px;
+  margin-top: 12px;
+  border-radius: 16px;
+  padding: 8px 13px;
+  background: #c7ebbd;
+  color: #254e38;
+}
+.visit-list b {
+  font-weight: 600;
+  line-height: 1.1;
+  font-size: clamp(14px, 3.55vw, 18px);
+}
+.visit-list > span {
+  font: 800 13px Nunito;
+}
+.visit-list > div {
+  grid-row: 1/3;
+  grid-column: 2;
+  gap: 4px;
+}
+.visit-list img,
+.visit-list svg {
+  width: clamp(21px, 6.6vw, 32px);
+  height: clamp(21px, 6.6vw, 32px);
+}
+.chapters {
+  margin: 9px 0 16px;
+}
+.chapter > div {
+  font-size: 0.91em;
+  font-variant-numeric: tabular-nums;
+}
+.chapter > div img,
+.chapter > div svg {
+  width: 1em;
+  height: 1em;
+}
+.pick-pair {
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #ffe5af;
+  box-shadow: inset 0 1px 4px #89412062;
+}
+.pick-pair img {
+  width: 28px;
+  height: 28px;
+}
+.journal-header.selecting .search {
+  width: auto;
+  flex: 1;
+  min-width: 105px;
+}
+.journal-header.selecting {
+  flex-wrap: nowrap;
+}
+.pick-pair .piece {
+  width: 29px;
+  height: 29px;
+}
+.pick-pair img:not(.piece) {
+  width: 18px;
+  height: 18px;
+}
+.entry.near-miss {
+  opacity: 0.66;
+  filter: saturate(0.58);
+}
+.entry.done-pair:after {
+  content: '';
+  position: absolute;
+  right: 5%;
+  top: 5%;
+  width: 10%;
+  aspect-ratio: 1;
+  background: #3aaa82;
+  border-radius: 50%;
+  border: 1.5px solid white;
+  box-shadow: 0 1px 2px #86551c88;
+}
+.uses {
+  padding-top: 12px;
+  border-top: 2px solid #edcd98;
+  width: 100%;
+  margin-top: 0;
+}
+.uses b {
+  font-weight: 550;
+  color: #733716;
+}
+.uses .recipe-link {
+  font-size: inherit;
+  min-height: 34px;
+}
+.entry:disabled {
+  background: #ffe5a0;
+  box-shadow: inset 0 2px 3px #ab582b4d;
+  opacity: 0.72;
+}
+#pages {
+  left: 4%;
+  right: 4%;
+}
+.pantry {
+  background: #713115;
+  color: #ffeabc;
+  box-shadow:
+    inset 0 1px #4f2014,
+    0 1px #ffd096;
+  border-radius: 20px;
+  gap: 0.35em;
+  font-size: clamp(11px, 1.42dvh, 16px);
+  height: min(82%, 24px);
+  white-space: nowrap;
+  min-width: 5.7em;
+  padding: 0 0.72em;
+  margin-left: 0.6em;
+}
+.pantry:before {
+  content: '';
+  position: absolute;
+  min-height: 24px;
+  inset: auto 0 0;
+  height: 100%;
+}
+.pantry svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.many .dot {
+  max-width: 5.2%;
+}
+.many .dot:before {
+  max-width: 10px;
+}
+.many .dot[aria-current='true']:before {
+  max-width: 14px;
+}
+.tile .label.long {
+  font-size: 0.8em;
+}
+@media (max-aspect-ratio: 999/1000), (max-aspect-ratio: 6/5) and (max-width: 640px) {
+  #group-pips {
+    bottom: 9%;
+  }
+  #group-pips i {
+    width: calc(8 * var(--u));
+    height: calc(8 * var(--u));
+  }
+  #xp {
+    font-size: calc(14.5 * var(--u));
+  }
+  .tile .label.long {
+    font-size: 0.77em;
+  }
+  .many .dot {
+    max-width: 4.7%;
+  }
+  .pantry {
+    margin-left: 0.3em;
+  }
+}
+@media (max-height: 520px) {
+  .group-tally {
+    font-size: 13px;
+    margin: 0 auto 5px;
+  }
+  .group-tally img {
+    width: 11px;
+  }
+  .pantry {
+    font-size: 10px;
+  }
+  #pages {
+    height: 3.3dvh;
+  }
+  .pantry svg {
+    height: 0.75em;
+  }
+  @media (min-aspect-ratio: 6/5) {
+    #inventory {
+      bottom: calc(4.5% + var(--safe-bottom) * 0.64);
+    }
+    #pages {
+      height: 4.2dvh;
+    }
+    .pantry {
+      height: 95%;
+    }
+  }
+  #group-pips {
+    bottom: 4%;
+  }
+}
+@media (max-width: 360px) {
+  .pick-pair {
+    display: none;
+  }
+}

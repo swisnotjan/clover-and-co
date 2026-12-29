@@ -1,12 +1,14 @@
-import { byPair, isFull, items, recipes, starters, title, visitors } from './catalog.ts'
+import { byPair, isFull, items, recipes, title, visitors } from './catalog.ts'
 import type { Item, Pair, Recipe } from './catalog.ts'
 import {
+  activeRound,
   buy,
   choose,
   clearBoard,
   craft,
   decorations,
   nextSecret,
+  newUse,
   orders,
   plan,
   ready,
@@ -33,6 +35,7 @@ import {
 import * as panels from './panels.ts'
 import { Effects, center, sleep } from './fx.ts'
 import { Soundtrack } from './audio.ts'
+import { Counter } from './counter.ts'
 import { bindDrag } from './pointer.ts'
 import { changedShop, download, key, pickSave, restoreShop, saveShop } from './storage.ts'
 
@@ -53,6 +56,7 @@ let pendingImport: Game | null = null
 let filter: panels.Filter = 'All'
 let query = ''
 let gridOffset = 0
+let openSlot: 0 | 1 | undefined
 let rememberedFocus: HTMLElement | null = null
 let toastTimer = 0
 let tipTimer = 0
@@ -65,6 +69,7 @@ const veil = $('#veil')
 const dialog = $('#dialog')
 const fx = new Effects()
 const sound = new Soundtrack(game.settings, game.chapter >= 5)
+const counter = new Counter(sound, fx)
 const modal = () => !veil.hidden
 const delay = (ms: number) => (fx.reduced ? Promise.resolve() : sleep(ms))
 const source = (item: Item) => art('items/' + item)
@@ -96,6 +101,7 @@ function sync() {
     dialog.replaceChildren()
     rememberedFocus = null
   }
+  counter.clear()
   game = latest
   staged = openingPair()
   carried = null
@@ -137,6 +143,7 @@ function message(text: string, ms = 1750) {
 }
 
 function open(panel: string, content: string) {
+  counter.clear()
   hideTip()
   cancelDrag()
   window.clearTimeout(revealTimer)
@@ -154,6 +161,24 @@ function open(panel: string, content: string) {
   }
   dialog.focus({ preventScroll: true })
 }
+function welcomeVisitors() {
+  if (fx.reduced) return
+  for (const [i, child] of Array.from($('#customers').children).entries()) {
+    child.animate(
+      [
+        { translate: '0 12%', opacity: 0 },
+        { translate: '0 -4%', opacity: 1, offset: 0.58 },
+        { translate: '0 0' },
+      ],
+      {
+        duration: 400,
+        delay: i * 74,
+        fill: 'backwards',
+        easing: 'ease-out',
+      },
+    )
+  }
+}
 function close() {
   if (!modal()) return
   const panel = veil.dataset.panel
@@ -165,22 +190,13 @@ function close() {
   if (rememberedFocus?.isConnected) rememberedFocus.focus({ preventScroll: true })
   rememberedFocus = null
   if (panel === 'discovery') {
-    finishReveal()
+    finishReveal(true)
     return
   }
-  if (panel === 'levelup' || panel === 'ending') {
-    if (!fx.reduced)
-      for (const [i, child] of Array.from($('#customers').children).entries()) {
-        child.animate([{ translate: '0 6%' }, { translate: '0 -5%', offset: 0.5 }, { translate: '0 0' }], {
-          duration: 420,
-          delay: i * 85,
-          easing: 'ease-in-out',
-        })
-      }
-  }
+  if (panel === 'levelup' || panel === 'ending') welcomeVisitors()
   if (panel === 'levelup') {
     fx.bounce($('#level'))
-    for (const id of starters[game.chapter]) {
+    for (const id of activeRound(game)!.stock) {
       const cell = tokenOnTray(id)
       if (cell) fx.bounce(cell)
     }
@@ -188,24 +204,31 @@ function close() {
   if (panel === 'ending' && game.endingPending) {
     game.endingPending = false
     save()
-    message('Fresh orders · Craft each request again', 3100)
+    message(
+      game.returning.length
+        ? 'New visits · Craft each request to order'
+        : 'Fresh orders · Craft each request again',
+      3100,
+    )
   }
   if (panel === 'complete' || panel === 'mastery') fx.bounce($('#journal'))
 }
 
-function journal(keep = false) {
+function journal(keep = false, picking = false) {
   if (!keep) {
     filter = 'All'
     query = ''
     gridOffset = 0
   }
-  open('collection', panels.collection(game, filter))
-  $<HTMLInputElement>('.search input').value = query
+  open(picking ? 'pantry' : 'collection', panels.collection(game, filter, picking))
+  const search = $<HTMLInputElement>('.search input')
+  search.value = query
   refreshGrid()
+  if (picking && matchMedia('(pointer:fine)').matches) search.focus({ preventScroll: true })
 }
 function refreshGrid() {
   const grid = $('#book-grid')
-  grid.innerHTML = panels.collectionGrid(game, filter, query)
+  grid.innerHTML = panels.collectionGrid(game, filter, query, veil.dataset.panel === 'pantry')
   grid.scrollTop = gridOffset
 }
 function changePage(to: number) {
@@ -290,8 +313,9 @@ function pick(item: Item, index?: 0 | 1, fly = true) {
 function remove(which: number) {
   const id = game.slots[which]
   if (!id) {
-    message('Tap or drag an ingredient here')
-    fx.bounce(slot(which), 1.08)
+    openSlot = which as 0 | 1
+    sound.play('pages')
+    journal(false, true)
     return
   }
   staged = false
@@ -324,13 +348,15 @@ function focusItem(item: Item) {
     fx.bounce(slot(game.slots.indexOf(item)))
   }
 }
-function finishReveal() {
+function finishReveal(discovery: boolean) {
   const item = game.result
   if (!item) return
-  const target = tokenOnTray(item) ?? $('#journal')
   const start = center($('#result'))
-  fx.fly(source(item), start, center(target), $('#result').clientWidth * 0.56, 420, 0, 0.42, 55)
-  fx.bounce($('#book-count'))
+  if (discovery) {
+    const target = tokenOnTray(item) ?? $('#journal')
+    fx.fly(source(item), start, center(target), $('#result').clientWidth * 0.56, 420, 0, 0.42, 55)
+    fx.bounce($('#book-count'))
+  }
   // Carry intermediates forward so a chain takes just one new choice per step.
   const intermediate = orders(game).some(
     ({ item: wanted }, i) =>
@@ -389,7 +415,7 @@ async function mix() {
   const point = center($('#result'))
   const outcome = craft(game)!
   save()
-  const speed = outcome.success ? 345 : 235
+  const speed = !outcome.success ? 235 : outcome.discovery ? 345 : 245
   if (!fx.reduced) {
     ;[a, b].forEach((id, i) => {
       const element = slot(i)
@@ -440,8 +466,7 @@ async function mix() {
       sound.play('bell')
       message('New recipe · ' + title(item))
     }
-    await delay(250)
-    finishReveal()
+    finishReveal(false)
     if (firstPair && game.found.length === recipes.length) showMastery()
   }
   lock = false
@@ -486,25 +511,40 @@ async function deliver(i: number) {
     )
   if (receipt.xp) fx.fly(art('ui/level'), origin, center($('#level-count')), width + 3, 530, 50, 0.8, 58)
   sound.play('coins')
-  if (transition && transition !== 'bonus') {
+  if (transition === 'next' || transition === 'finale') {
     $('#xp-fill').style.width = '100%'
     $('#xp').textContent = oldXP + receipt.xp + ' / ' + (oldXP + receipt.xp) + ' XP'
   }
   message(`+${receipt.coins} coins${receipt.xp ? '   ·   +' + receipt.xp + ' XP' : ''}`, 1200)
   await delay(540)
-  if (transition === 'next') {
-    unread = [...starters[game.chapter]]
-    if (unread.length) page = numPages(game) - 1
+  if (transition === 'next' || transition === 'round') {
+    const stock = activeRound(game)!.stock
+    if (stock.length) {
+      unread = [...stock]
+      page = numPages(game) - 1
+    }
+    carried = null
   }
   paint()
   fx.bounce($('#coins'), 1.08)
   fx.bounce($('.level-badge'), 1.09)
   if (transition) {
-    sound.play(transition === 'next' ? 'rank' : transition === 'finale' ? 'victory' : 'bell')
+    const celebrate = transition === 'finale' || transition === 'reunion'
+    sound.play(transition === 'next' ? 'rank' : celebrate ? 'victory' : 'bell')
     if (transition === 'next') open('levelup', panels.levelUp(game))
-    if (transition === 'finale') open('ending', panels.ending(game))
-    if (transition === 'bonus') message('Three new orders')
-    fx.confetti(transition === 'finale' ? 185 : 65)
+    if (celebrate) open('ending', panels.ending(game))
+    if (transition === 'round' || transition === 'bonus') {
+      const visit = activeRound(game)
+      const intro = visit?.name ?? 'Three new orders'
+      const stock = !game.finished && visit?.stock.length ? '  ·  +' + visit.stock.map(title).join(' & ') : ''
+      message(intro + stock, 2200)
+      welcomeVisitors()
+      if (transition === 'round')
+        for (const id of visit!.stock) {
+          const cell = tokenOnTray(id)
+          if (cell) fx.bounce(cell)
+        }
+    } else fx.confetti(celebrate ? 185 : 65)
   }
   lock = false
 }
@@ -535,10 +575,10 @@ function showHint(item?: Item, revealed = false, chosen?: Recipe, extra = false)
     secret()
     return
   }
-  const route = plan(game, target, game.finished)
+  const route = plan(game, target, game.finished || game.keepsakes.includes(target))
   const r = chosen ?? route?.[0]
   if (!r) {
-    message('Ready to serve')
+    message(route ? 'Ready to serve' : 'More ingredients will arrive soon')
     return
   }
   open('hint', panels.hintInfo(game, target, r, revealed, extra))
@@ -604,6 +644,9 @@ function handleButton(el: HTMLElement) {
   )
     sound.play('click')
   switch (a) {
+    case 'prop':
+      counter.press(el, game.display)
+      break
     case 'pick':
       pick(item)
       break
@@ -633,6 +676,17 @@ function handleButton(el: HTMLElement) {
     case 'page':
       changePage(Number(d.page))
       break
+    case 'pantry':
+      openSlot = undefined
+      sound.play('pages')
+      journal(false, true)
+      break
+    case 'select-ingredient':
+      close()
+      if (openSlot !== undefined) pick(item, openSlot, false)
+      else focusItem(item)
+      openSlot = undefined
+      break
     case 'journal':
       sound.play('pages')
       journal()
@@ -658,6 +712,12 @@ function handleButton(el: HTMLElement) {
     case 'hint':
       showHint()
       break
+    case 'use-hint': {
+      sound.play('pages')
+      const use = newUse(game, item)
+      if (use) showHint(use.result, false, use, true)
+      break
+    }
     case 'secret':
       sound.play('pages')
       secret(item)
@@ -712,7 +772,7 @@ function handleButton(el: HTMLElement) {
       if (id === 'festival' && !game.finished) {
         fx.shake(el)
         sound.play('nope')
-        message('Complete all 24 orders to unlock')
+        message('Finish the Starlight Festival to unlock')
         break
       }
       if (!buy(game, id)) {
@@ -804,6 +864,13 @@ function enterGame() {
     'items/herb',
     'items/flour',
     'items/clay',
+    'effects/bee',
+    'effects/dragon',
+    'effects/white',
+    'effects/leaf',
+    'effects/cork',
+    'effects/bubble',
+    'effects/aqua',
   ]
   for (const path of paths) {
     const img = new Image()
@@ -822,6 +889,7 @@ function enterGame() {
   }
   window.setTimeout(warm, 850)
   if (!storageOk) message('Storage unavailable · Export in Settings', 3500)
+  else if (game.finished && activeRound(game)) message('Festival visits · ' + activeRound(game)!.name, 3000)
   showEndingIfPending()
 }
 
@@ -948,12 +1016,26 @@ document.addEventListener('contextmenu', e => {
 })
 
 window.addEventListener('keydown', e => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return
+  if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return
   if (!lock && !e.repeat) sync()
   sound.unlock()
   if (lock || e.repeat) return
   if (e.key === 'Tab') keyboardNav = true
   if (modal()) {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'search') {
+      e.preventDefault()
+      const term = e.target.value.trim().toLowerCase()
+      if (!term) return
+      const entries = Array.from(dialog.querySelectorAll<HTMLButtonElement>('.entry:not(:disabled)'))
+      // An exact title wins over longer names such as Cream and Ice cream.
+      // Leave ambiguous partial matches on screen so the player can choose.
+      const match =
+        entries.length === 1
+          ? entries[0]
+          : entries.find(el => title(el.dataset.id as Item).toLowerCase() === term)
+      match?.click()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       close()
@@ -1001,6 +1083,11 @@ window.addEventListener('keydown', e => {
     if (document.activeElement?.tagName === 'BUTTON' && (keyboardNav || e.key === 'Enter')) return
     e.preventDefault()
     void mix()
+  } else if (e.key === '/') {
+    e.preventDefault()
+    openSlot = undefined
+    sound.play('pages')
+    journal(false, true)
   } else if (e.key.toLowerCase() === 'h') showHint()
   else if (e.key.toLowerCase() === 'b') {
     sound.play('pages')

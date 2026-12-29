@@ -1,8 +1,26 @@
-import { chapterXP, isFull, items, pairKey, recipes, title, visitors } from './catalog.ts'
+import {
+  campaignOrders,
+  chapterXP,
+  chapters,
+  isFull,
+  items,
+  pairKey,
+  recipes,
+  title,
+  visitors,
+} from './catalog.ts'
 import type { Item } from './catalog.ts'
-import { currentXP, displays, orders, preview, ready, styles } from './game.ts'
+import { activeRound, currentXP, displays, orders, preview, ready, remainingVisits, styles } from './game.ts'
 import { asset } from './assets.ts'
-import type { Game } from './game.ts'
+import type { Game, Prop } from './game.ts'
+const propActions: Record<Prop, string> = {
+  flowers: 'Ruffle the flowers',
+  potions: 'Pop the potion cork',
+  basket: 'Shake the fruit basket',
+  lamp: 'Change the lantern glow',
+  'wish-tree': 'Shake the wish tree',
+  'star-cake': 'Make a birthday wish',
+}
 
 export const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 export const art = (path: string) => asset('art/' + path + '.webp')
@@ -13,7 +31,7 @@ export const token = (id: Item, cls = 'piece') => picture('items/' + id, cls)
 export const tick =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 13 5 5L20 6"/></svg>'
 export const pieceLabel = (id: Item) =>
-  `<span class="label ${title(id).length > 9 ? 'long' : ''}">${title(id)}</span>`
+  `<span class="label ${title(id).length > 8 ? 'long' : ''}">${title(id)}</span>`
 export const perPage = 8
 export const numPages = (g: Game) => Math.ceil(g.known.length / perPage)
 function html(node: HTMLElement, value: string) {
@@ -55,7 +73,9 @@ export function paintHud(g: Game) {
     (['left', 'right'] as const)
       .map(
         pos =>
-          `<img src="${art('props/' + display[pos])}" alt="" class="prop ${pos}" data-art="${display[pos]}" draggable="false">`,
+          `<button type="button" class="prop ${pos}" data-action="prop" data-art="${display[pos]}" aria-label="${propActions[display[pos]]}">
+            ${picture('props/' + display[pos], 'prop-art')}<span class="glint"></span>
+          </button>`,
       )
       .join(''),
   )
@@ -67,11 +87,30 @@ export function paintHud(g: Game) {
   $('#coins').classList.toggle('can-decorate', canDecorate)
   $('#coins').setAttribute('aria-label', g.coins + ' coins · Decorate shop')
   $('#level-count').textContent = String(g.chapter + 1)
-  const max = chapterXP(g.chapter),
-    xp = currentXP(g)
-  $('#level').setAttribute('aria-label', `Level ${g.chapter + 1}, ${xp} of ${max} XP · Shop progress`)
-  $('#xp').textContent = g.finished ? 'MAX' : xp + ' / ' + max + ' XP'
-  $('#xp-fill').style.width = (xp === 0 ? 0 : Math.round(9 + 91 * (xp / max))) + '%'
+  // Players who finished the previous festival have more story orders but no
+  // more levels. Keep their progress visible until all the guests are served.
+  const visits = g.finished && !!activeRound(g)
+  const max = visits ? campaignOrders.length : chapterXP(g.chapter)
+  const progress = visits ? max - remainingVisits(g) : currentXP(g)
+  const group = g.finished
+    ? (activeRound(g)?.name ?? 'Festival')
+    : 'Group ' + (g.round + 1) + ' of ' + chapters[g.chapter].rounds.length
+  $('#level').dataset.tip = (activeRound(g)?.name ?? 'Shop progress') + (g.finished ? '' : ' · ' + group)
+  $('#level').setAttribute(
+    'aria-label',
+    `Level ${g.chapter + 1}, ${progress} of ${max} ${visits ? 'orders' : 'XP'} · ${group} · Shop progress`,
+  )
+  html(
+    $('#group-pips'),
+    !g.finished && chapters[g.chapter].rounds.length > 1
+      ? chapters[g.chapter].rounds
+          .map((_, i) => `<i class="${i < g.round ? 'complete' : i === g.round ? 'current' : ''}"></i>`)
+          .join('')
+      : '',
+  )
+  if (visits) $('#xp').innerHTML = ui('heart') + progress + ' / ' + max
+  else $('#xp').textContent = g.finished ? 'MAX' : progress + ' / ' + max + ' XP'
+  $('#xp-fill').style.width = (progress === 0 ? 0 : Math.round(9 + 91 * (progress / max))) + '%'
   const mastered = g.found.length === recipes.length
   const cover = $<HTMLImageElement>('#journal .tool-icon img')
   const book = art(mastered ? 'ui/grimoire' : 'ui/book')
@@ -160,6 +199,10 @@ export function paintTray(g: Game, page: number, unread: Item[]) {
   const list = g.known.slice(start, start + perPage)
   const pages = numPages(g)
   const pinned = g.slots.filter(Boolean)
+  const shortcut =
+    pages > 2
+      ? `<button type="button" class="pantry press" data-action="pantry" data-tip="Choose an ingredient" aria-label="Choose an ingredient · Page ${page + 1} of ${pages}"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>${page + 1} / ${pages}</button>`
+      : ''
   const shelf = $('#tray')
   const focus = shelf.contains(document.activeElement)
     ? (document.activeElement as HTMLElement)?.dataset.cell
@@ -196,9 +239,10 @@ export function paintTray(g: Game, page: number, unread: Item[]) {
           { length: pages },
           (_, i) =>
             `<button class="dot" data-action="page" data-page="${i}" aria-current="${page === i}" aria-label="Ingredients page ${i + 1}"></button>`,
-        ).join('')
+        ).join('') + shortcut
       : '',
   )
+  $('#pages').classList.toggle('many', pages > 8)
 }
 
 export function ambience() {

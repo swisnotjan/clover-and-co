@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#167866">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Clover &amp; Co. · A Little Alchemy Shop">
-  <meta property="og:description" content="Run a cozy little shop, discover 120 recipes and help eight neighbors prepare for the Starlight Festival.">
+  <meta property="og:description" content="Run a cozy little shop, discover 128 items and help eight neighbors prepare for the Starlight Festival.">
   <meta property="og:url" content="https://swisnotjan.github.io/clover-and-co/">
-  <meta property="og:image" content="https://swisnotjan.github.io/clover-and-co/preview.png">
+  <meta property="og:image" content="https://swisnotjan.github.io/clover-and-co/preview.png?v=2">
   <meta property="og:image:alt" content="A bear, a rabbit and a fox ordering bread, a sunflower and bricks at Clover &amp; Co.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="A cozy little alchemy shop. Pair ingredients, discover recipes and make wishes come true at the Starlight Festival.">
@@ -16,8 +16,8 @@
   <link rel="icon" href="./public/art/favicon.png" type="image/png">
   <link rel="preload" href="./public/art/village.webp" as="image">
   <link rel="preload" href="./public/art/mat.webp" as="image">
-  <link rel="stylesheet" href="./public/style.css">
-  <script defer src="./public/main.js"></script>
+  <link rel="stylesheet" href="./public/style.css?v=2">
+  <script defer src="./public/main.js?v=2"></script>
 </head>
 <body>
   <main id="shop" aria-label="Clover &amp; Co.">
@@ -28,11 +28,12 @@
     </div>
     <div class="counter" aria-hidden="true"><div class="ledge"></div></div>
     <div class="awning" aria-hidden="true"></div>
-    <div id="decor" aria-hidden="true"></div>
+    <div id="decor" role="group" aria-label="Counter pieces"></div>
+    <div id="counter-fx" aria-hidden="true"></div>
     <header id="hud">
       <button id="level" type="button" class="press" data-action="progress">
         <span class="level-badge"><span id="level-count">1</span></span>
-        <span class="progress-meter"><span id="xp-fill"></span><span id="xp"></span></span>
+        <span class="progress-meter"><span id="xp-fill"></span><span id="xp"></span></span><span id="group-pips" aria-hidden="true"></span>
       </button>
       <h1 class="logo"><img src="./public/art/sign.webp" alt="Clover &amp; Co." draggable="false"></h1>
       <div class="wallet">

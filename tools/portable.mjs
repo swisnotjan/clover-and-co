@@ -48,7 +48,7 @@ export function portable(files) {
     .join('\n')
   const html = read('index.html')
     .replace(/ *<link rel="(?:preload|stylesheet)"[^>]+>\s*/g, '')
-    .replace(/<script defer src="\.\/public\/main\.js"><\/script>/, '')
+    .replace(/<script defer src="\.\/public\/main\.js(?:\?v=\d+)?"><\/script>/, '')
     .replace(/(?:src|href)="\.\/public\/([^"]+)"/g, (_, path) => {
       if (!bundle[path]) throw new Error('Missing inline image ' + path)
       return 'data-file="' + path + '"'

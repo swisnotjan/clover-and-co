@@ -2,7 +2,7 @@
   "name": "clover-and-co",
   "description": "A little alchemy shop in the hills",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
@@ -12,10 +12,11 @@
     "playtest": "node tests/playtest.mjs",
     "art": "node tools/art.mjs",
     "format": "prettier --write src tools tests",
-    "check:ui": "node tests/interactions.mjs && node tests/layout.mjs && node tests/collection.mjs && node tests/milestones.mjs",
+    "check:ui": "node tests/interactions.mjs && node tests/layout.mjs && node tests/collection.mjs && node tests/milestones.mjs && node tests/counter.mjs",
     "check:touch": "node tests/touch.mjs",
     "check:release": "node tests/release.mjs",
-    "qa": "npm run typecheck && npm test && npm run build && npm run check:ui && npm run check:touch && npm run playtest && npm run check:release"
+    "qa": "npm run typecheck && npm test && npm run build && npm run check:ui && npm run check:touch && npm run playtest && npm run check:upgrade && npm run check:release",
+    "check:upgrade": "node tests/upgrade.mjs"
   },
   "devDependencies": {
     "@fontsource/fredoka": "6.0.0",

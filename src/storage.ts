@@ -1,7 +1,8 @@
 import type { Game } from './game.ts'
 import { restore, startGame } from './game.ts'
 
-export const key = 'clover-and-co/shop/v1'
+export const key = 'clover-and-co/shop/v2'
+const legacyKey = 'clover-and-co/shop/v1'
 const fallbackKey = key + '/backup'
 let lastRead: string | null = null
 
@@ -20,7 +21,7 @@ export function changedShop(): Game | null {
 }
 export function restoreShop() {
   try {
-    for (const slot of [key, fallbackKey]) {
+    for (const slot of [key, fallbackKey, legacyKey, legacyKey + '/backup']) {
       const raw = localStorage.getItem(slot)
       if (slot === key) lastRead = raw
       if (!raw) continue

@@ -9,6 +9,7 @@ import {
   action as act,
   tile,
 } from './browser.mjs'
+import { campaignOrders, chapters } from '../src/catalog.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const mobile = process.argv.includes('--phone')
@@ -61,7 +62,18 @@ const discover = async expected => {
   if (expected) assert.equal(g.result, expected)
   const name = g.result
   if (['herb', 'honey', 'orb', 'starcake', 'wish'].includes(name)) await snap('new-' + name)
-  if (await page.locator('.reveal-card').isVisible()) await click('.reveal-card')
+  // The card is self-dismissing. Tap the icon in its current position instead of
+  // waiting for an idle animation to stop, and never retry over the game board.
+  const card = page.locator('#veil[data-panel="discovery"] .hero-icon')
+  if (await card.isVisible()) {
+    const rect = await card.boundingBox()
+    if (rect && (await card.isVisible())) {
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2
+      if (mobile) await page.touchscreen.tap(x, y)
+      else await page.mouse.click(x, y)
+    }
+  }
   await idle()
   return name
 }
@@ -150,17 +162,45 @@ try {
       await page.reload()
       assert.deepEqual(await state(), initial)
     }
-    const names = await page
-      .locator('#customers .customer')
-      .evaluateAll(nodes => nodes.map(el => el.dataset.request))
-    for (const [k, i] of [2, 0, 1].entries()) {
-      await useHints(i)
-      assert.ok((await state()).known.includes(names[i]))
-      await click(customer(i))
-      await served(i, k === 2)
+    const deliveries = []
+    for (const [j, round] of chapters[ch].rounds.entries()) {
+      if (j > 0) await snap('chapter-' + (ch + 1) + '-' + (j + 1))
+      assert.equal((await state()).round, j)
+      const names = await page
+        .locator('#customers .customer')
+        .evaluateAll(nodes => nodes.map(el => el.dataset.request))
+      assert.deepEqual(
+        names,
+        round.orders.map(o => o.item),
+      )
+      deliveries.push(...names)
+      for (const [k, i] of [2, 0, 1].entries()) {
+        await useHints(i)
+        assert.ok((await state()).known.includes(names[i]))
+        await click(customer(i))
+        if (k === 2 && j + 1 < chapters[ch].rounds.length) {
+          await page
+            .locator(
+              '.customer[data-index="0"][data-request="' + chapters[ch].rounds[j + 1].orders[0].item + '"]',
+            )
+            .waitFor()
+          assert.equal((await state()).served.length, 0)
+          if (ch === 2 && j === 0) {
+            const visit = await state()
+            await page.reload()
+            assert.deepEqual(await state(), visit)
+          }
+        } else await served(i, k === 2)
+      }
     }
     const g = await state()
-    cards.push({ completed: ch + 1, orders: names, coins: g.coins, items: g.known.length, mixes: g.crafted })
+    cards.push({
+      completed: ch + 1,
+      orders: deliveries,
+      coins: g.coins,
+      items: g.known.length,
+      mixes: g.crafted,
+    })
     console.log(which, JSON.stringify(cards.at(-1)))
     if (ch < 7) {
       await modal('levelup')
@@ -172,8 +212,15 @@ try {
       assert.ok(g.finished && g.endingPending)
       assert.ok(g.owned.includes('festival'))
       assert.equal(g.display, 'festival')
-      assert.equal(g.coins, 1485)
-      assert.equal(g.known.length, 57)
+      assert.equal(
+        g.coins,
+        campaignOrders.reduce((sum, o) => sum + o.coins, 0),
+      )
+      assert.equal(g.known.length, 115)
+      assert.equal(
+        cards.reduce((n, x) => n + x.orders.length, 3),
+        54,
+      )
       await page.reload()
       await modal('ending')
       await continueButton()
@@ -220,7 +267,7 @@ try {
     await page.evaluate(() => ({
       dialog: document.querySelector('#veil').dataset.panel,
       body: document.body.innerText,
-      game: localStorage.getItem('clover-and-co/shop/v1'),
+      game: localStorage.getItem('clover-and-co/shop/v2'),
     })),
   )
   await snap('failure')

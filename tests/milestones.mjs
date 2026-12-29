@@ -9,14 +9,15 @@ observe(p)
 const levels = []
 const save = startGame(true)
 for (const section of chapters) {
-  for (const [i, o] of section.orders.entries()) {
-    for (const step of plan(save, o.item)) {
-      setPair(save, step.pair)
-      craft(save)
+  for (const round of section.rounds)
+    for (const [i, o] of round.orders.entries()) {
+      for (const step of plan(save, o.item)) {
+        setPair(save, step.pair)
+        craft(save)
+      }
+      if (i === 2 && round === section.rounds.at(-1)) levels.push(structuredClone(save))
+      serve(save, i)
     }
-    if (i === 2) levels.push(structuredClone(save))
-    serve(save, i)
-  }
 }
 const sizes = [
   '280x653',

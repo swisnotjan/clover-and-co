@@ -1,0 +1,157 @@
+/* A whole illustrated silhouette is a hit target. The FX layer never is. */
+#decor {
+  pointer-events: none;
+}
+.prop {
+  transform-origin: 50% 90%;
+  touch-action: manipulation;
+  --brew: 0deg;
+  --bright: 1;
+  --tint: 0deg;
+}
+.prop .prop-art {
+  width: 100%;
+  height: 100%;
+  object-position: center bottom;
+  transform-origin: 50% 95%;
+  filter: brightness(var(--bright)) hue-rotate(var(--tint));
+  transition:
+    filter 0.38s,
+    transform 0.28s cubic-bezier(0.16, 0.88, 0.53, 1.42);
+}
+.prop[data-art='potions'] .prop-art {
+  --tint: var(--brew);
+}
+.prop[data-art='lamp'].cool {
+  filter: drop-shadow(0 0 15px #65e9ffad) drop-shadow(0 7px 5px #61250577);
+}
+.prop[data-art='lamp'].cool .prop-art {
+  --tint: 156deg;
+}
+.prop[data-art='lamp']:before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background: radial-gradient(closest-side, #ffd26e8c, transparent);
+  transition: filter 0.28s;
+}
+.prop[data-art='lamp'].cool:before {
+  filter: hue-rotate(155deg);
+}
+.prop .glint {
+  position: absolute;
+  width: 19%;
+  min-width: 13px;
+  max-width: 32px;
+  aspect-ratio: 1;
+  background: url(./art/ui/shine.webp) center/contain no-repeat;
+  top: 40%;
+  left: 57%;
+  animation: glimpse 9.5s ease-in-out infinite;
+  opacity: 0;
+  filter: drop-shadow(0 0 2px #fffed5);
+}
+.prop.right .glint {
+  left: 20%;
+  top: 43%;
+  animation-delay: 2.6s;
+}
+.prop.beckon .glint {
+  animation: glimpse 1.65s ease-in-out 2;
+}
+@keyframes glimpse {
+  0%,
+  32%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-17deg);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1.04) rotate(18deg);
+  }
+}
+.prop.touched,
+.prop:focus-visible {
+  --bright: 1.14;
+}
+@media (hover: hover) {
+  .prop:hover {
+    --bright: 1.09;
+  }
+  .prop:hover .prop-art {
+    transform: rotate(-2.2deg) scale(1.038);
+  }
+  .prop.right:hover .prop-art {
+    transform: rotate(2.2deg) scale(1.038);
+  }
+  .prop:hover .glint {
+    animation: glimpse 1.8s infinite;
+  }
+}
+.reduced .prop .prop-art {
+  transform: none;
+}
+#counter-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.counter-fleck,
+.counter-actor {
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  filter: drop-shadow(0 2px 2px #642f1838);
+}
+.counter-actor {
+  background-size: 400% 100%;
+  background-position: 0 0;
+  animation: tiny-steps 0.38s steps(4, end) infinite;
+  filter: drop-shadow(0 3px 2px #5725145e);
+}
+.counter-actor[data-friend='bee'],
+.counter-actor[data-friend='firefly'] {
+  animation-duration: 0.275s;
+}
+.counter-actor[data-friend='firefly'] {
+  filter: drop-shadow(0 0 8px #fbff6b);
+}
+.counter-actor[data-friend='mouse'],
+.counter-actor[data-friend='chick'] {
+  animation-duration: 0.465s;
+}
+@keyframes tiny-steps {
+  to {
+    background-position: 133.33333% 0;
+  }
+}
+@media (min-aspect-ratio: 671/1000) and (max-aspect-ratio: 999/1000),
+  (min-aspect-ratio: 1/1) and (max-aspect-ratio: 6/5) and (max-width: 640px) {
+  .prop.left,
+  .prop.right {
+    top: calc(var(--horizon) - 8vw);
+    width: max(55px, 12vw);
+    height: max(48px, 10vw);
+  }
+  .prop.left {
+    left: -2vw;
+  }
+  .prop.right {
+    right: -2vw;
+  }
+}
+@media (max-aspect-ratio: 67/100) {
+  .prop.left,
+  .prop.right {
+    min-height: 33px;
+  }
+  #decor::before,
+  #decor::after {
+    pointer-events: none;
+  }
+}

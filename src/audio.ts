@@ -14,7 +14,34 @@ import rank from '../public/sounds/rank.mp3'
 import bell from '../public/sounds/bell.mp3'
 import victory from '../public/sounds/victory.mp3'
 import swish from '../public/sounds/swish.mp3'
-const cues = { pick, put, mix, discover, nope, coins, pages, click, rank, bell, victory, swish }
+import bubbles from '../public/sounds/bubbles.mp3'
+import leaves from '../public/sounds/leaves.mp3'
+import fruit from '../public/sounds/fruit.mp3'
+import kindle from '../public/sounds/kindle.mp3'
+import charms from '../public/sounds/charms.mp3'
+import puff from '../public/sounds/puff.mp3'
+import visitor from '../public/sounds/visitor.mp3'
+const cues = {
+  pick,
+  put,
+  mix,
+  discover,
+  nope,
+  coins,
+  pages,
+  click,
+  rank,
+  bell,
+  victory,
+  swish,
+  bubbles,
+  leaves,
+  fruit,
+  kindle,
+  charms,
+  puff,
+  visitor,
+}
 export type Cue = keyof typeof cues
 const mixLevel: Record<Cue, number> = {
   pick: 0.53,
@@ -29,6 +56,13 @@ const mixLevel: Record<Cue, number> = {
   bell: 0.55,
   victory: 0.7,
   swish: 0.78,
+  bubbles: 0.52,
+  leaves: 0.92,
+  fruit: 0.73,
+  kindle: 0.77,
+  charms: 0.63,
+  puff: 0.58,
+  visitor: 0.43,
 }
 const themes = ['morning', 'orchard', 'starlight']
 

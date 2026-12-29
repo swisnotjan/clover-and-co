@@ -138,13 +138,14 @@ try {
     if (list.length) problems.push([size, 'opening', list])
   }
   const save = startGame(true)
-  for (const c of chapters) {
-    for (let r = nextSecret(save); r; r = nextSecret(save)) {
-      setPair(save, r.pair)
-      craft(save)
+  for (const c of chapters)
+    for (const batch of c.rounds) {
+      for (let r = nextSecret(save); r; r = nextSecret(save)) {
+        setPair(save, r.pair)
+        craft(save)
+      }
+      for (let i = 0; i < batch.orders.length; i++) serve(save, i)
     }
-    for (let i = 0; i < c.orders.length; i++) serve(save, i)
-  }
   save.endingPending = false
   await p.setViewportSize({ width: 1366, height: 768 })
   await p.click('#settings')

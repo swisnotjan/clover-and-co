@@ -29,9 +29,9 @@ for (const [name, bytes] of Object.entries(files)) {
   if (/\.webp$|\.png$/.test(name)) art.push(name.substring(7))
   if (name.endsWith('.mp3')) songs.push(name.substring(7))
 }
-assert.equal(art.filter(n => n.startsWith('art/items/')).length, 64)
+assert.equal(art.filter(n => n.startsWith('art/items/')).length, 128)
 assert.equal(art.filter(n => n.startsWith('art/guests/')).length, 16)
-assert.equal(songs.length, 15)
+assert.equal(songs.length, 22)
 const browser = await start()
 const configurations = [
   ['archive', resolve(unpacked, 'index.html')],
@@ -158,7 +158,11 @@ try {
       engine,
       kind,
       summary.images,
-      'images, 4 fonts, 15 recordings, full playlist rotation, craft and reload',
+      'images,',
+      summary.fonts,
+      'fonts,',
+      Object.keys(summary.tracks).length,
+      'recordings, full playlist rotation, craft and reload',
     )
   }
   assert.deepEqual(failures, [])

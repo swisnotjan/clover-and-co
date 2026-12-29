@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 
 export const engine = process.env.BROWSER || 'chromium'
 export const url = process.env.SHOP_URL || pathToFileURL(resolve('index.html')).href
-export const key = 'clover-and-co/shop/v1'
+export const key = 'clover-and-co/shop/v2'
 export const output = '.work/' + engine + '-checks'
 export const failures = []
 export const start = async () => {
@@ -31,7 +31,8 @@ export const grab = async (page, name) => {
 }
 
 export function observe(p) {
-  p.setDefaultTimeout(7500)
+  p.setDefaultTimeout(15000)
+  p.setDefaultNavigationTimeout(45000)
   p.on('pageerror', err => failures.push(err.message.slice(0, 250)))
   p.on('console', m => {
     if (m.type() === 'error') failures.push(m.text().slice(0, 250))

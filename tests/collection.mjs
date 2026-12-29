@@ -20,13 +20,14 @@ import { chapters, items, recipes, pairKey } from '../src/catalog.ts'
 
 const save = startGame(true)
 for (const c of chapters) {
-  for (const [i, o] of c.orders.entries()) {
-    for (const step of plan(save, o.item)) {
-      setPair(save, step.pair)
-      assert.ok(craft(save).success)
+  for (const round of c.rounds)
+    for (const [i, o] of round.orders.entries()) {
+      for (const step of plan(save, o.item)) {
+        setPair(save, step.pair)
+        assert.ok(craft(save).success)
+      }
+      assert.ok(serve(save, i))
     }
-    assert.ok(serve(save, i))
-  }
 }
 save.endingPending = false
 assert.ok(save.finished && restore(save))
@@ -106,7 +107,7 @@ try {
   assert.equal((await state(p)).coins, current.coins + 240)
   await click('#level')
   await panel(p, 'progress')
-  await grab(p, 'progress-28')
+  await grab(p, 'progress-58')
   await close(p)
   await click('#coins')
   for (const style of ['cherry', 'ocean', 'plum', 'maple', 'market', 'fireside', 'wizard']) {
